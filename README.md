@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 ﻿# Impulso Estratégico — Track T3 (Hackathon Eight Academy)
 
 Soluciones comerciales y administrativas para instituciones automatizadas con **n8n**.
@@ -12,6 +11,3 @@ Soluciones comerciales y administrativas para instituciones automatizadas con **
 - **Proceso actual (manual):** _[Completar minutos/horas y costo estimado]_
 - **Proceso automatizado con n8n:** _[Completar minutos/horas y costo estimado]_
 - **Ahorro estimado:** _[Completar % o monto ahorrado]_
-=======
-# impulso-estrategico
->>>>>>> 9b703e2f2987b3a8f0d450c8c01e1c19d96f4625
