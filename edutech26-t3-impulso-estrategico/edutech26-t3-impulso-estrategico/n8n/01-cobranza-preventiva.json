@@ -1,0 +1,204 @@
+{
+  "id": "eduflujo-wf01-cobranza",
+  "name": "EDUFLUJO 360 - WF01 Cobranza Preventiva",
+  "nodes": [
+    {
+      "id": "1",
+      "name": "Schedule Trigger Diario 08h00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        180,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2",
+      "name": "Consultar Mensualidades Pendientes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        400,
+        300
+      ],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "GET",
+        "url": "={{$env.EDUFLUJO_API_URL || 'http://localhost:5000'}}/api/invoices",
+        "options": {}
+      }
+    },
+    {
+      "id": "3",
+      "name": "Evaluar Reglas y Ejecutar Cobranza",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        640,
+        260
+      ],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.EDUFLUJO_API_URL || 'http://localhost:5000'}}/api/collections/run",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{$env.EDUFLUJO_API_KEY || 'eduflujo-demo-key-2026'}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"reference_date\": \"2026-11-27\"}"
+      }
+    },
+    {
+      "id": "4",
+      "name": "IF Notificaciones Generadas > 0",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        880,
+        260
+      ],
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{$json.notifications_sent}}",
+              "operation": "larger",
+              "value2": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "5",
+      "name": "Notificar Resumen por Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        220
+      ],
+      "continueOnFail": true,
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR_CREDENCIAL_TELEGRAM",
+          "name": "Telegram Bot EduFlujo360"
+        }
+      },
+      "parameters": {
+        "chatId": "={{$env.TELEGRAM_ADMIN_CHAT_ID}}",
+        "text": "=EDUFLUJO 360 Cobranza: {{$json.notifications_sent}} recordatorios enviados, {{$json.tasks_created}} tareas creadas, {{$json.duplicates_prevented}} duplicados evitados."
+      }
+    },
+    {
+      "id": "6",
+      "name": "Manejo de Error HTTP",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        440
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "error_logged",
+              "value": "Error al conectar con backend EDUFLUJO 360",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule Trigger Diario 08h00": {
+      "main": [
+        [
+          {
+            "node": "Consultar Mensualidades Pendientes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar Mensualidades Pendientes": {
+      "main": [
+        [
+          {
+            "node": "Evaluar Reglas y Ejecutar Cobranza",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manejo de Error HTTP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluar Reglas y Ejecutar Cobranza": {
+      "main": [
+        [
+          {
+            "node": "IF Notificaciones Generadas > 0",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manejo de Error HTTP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Notificaciones Generadas > 0": {
+      "main": [
+        [
+          {
+            "node": "Notificar Resumen por Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "tags": [
+    "EDUFLUJO360",
+    "EdTech2026",
+    "TrackT3"
+  ]
+}

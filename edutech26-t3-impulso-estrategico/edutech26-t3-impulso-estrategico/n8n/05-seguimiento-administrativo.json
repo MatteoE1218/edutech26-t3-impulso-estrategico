@@ -1,0 +1,129 @@
+{
+  "id": "eduflujo-wf05-seguimiento-tareas",
+  "name": "EDUFLUJO 360 - WF05 Seguimiento Administrativo de Tareas",
+  "nodes": [
+    {
+      "id": "1",
+      "name": "Schedule Trigger Seguimiento",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        180,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 12
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2",
+      "name": "Consultar y Priorizar Tareas Abiertas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.EDUFLUJO_API_URL || 'http://localhost:5000'}}/api/tasks/overdue-followups"
+      }
+    },
+    {
+      "id": "3",
+      "name": "IF Tareas Abiertas > 0",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        680,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{$json.open_tasks_count}}",
+              "operation": "larger",
+              "value2": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4",
+      "name": "Notificar Responsables",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        920,
+        300
+      ],
+      "continueOnFail": true,
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR_CREDENCIAL_TELEGRAM",
+          "name": "Telegram Bot EduFlujo360"
+        }
+      },
+      "parameters": {
+        "chatId": "={{$env.TELEGRAM_ADMIN_CHAT_ID}}",
+        "text": "=Seguimiento EDUFLUJO 360: Existen {{$json.open_tasks_count}} tareas administrativas priorizadas por índice de riesgo."
+      }
+    }
+  ],
+  "connections": {
+    "Schedule Trigger Seguimiento": {
+      "main": [
+        [
+          {
+            "node": "Consultar y Priorizar Tareas Abiertas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar y Priorizar Tareas Abiertas": {
+      "main": [
+        [
+          {
+            "node": "IF Tareas Abiertas > 0",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Tareas Abiertas > 0": {
+      "main": [
+        [
+          {
+            "node": "Notificar Responsables",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "tags": [
+    "EDUFLUJO360",
+    "EdTech2026",
+    "TrackT3"
+  ]
+}

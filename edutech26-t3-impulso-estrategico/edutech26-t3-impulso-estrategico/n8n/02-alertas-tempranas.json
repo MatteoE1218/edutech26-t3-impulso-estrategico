@@ -1,0 +1,181 @@
+{
+  "id": "eduflujo-wf02-alertas-tempranas",
+  "name": "EDUFLUJO 360 - WF02 Alertas Tempranas y Riesgo",
+  "nodes": [
+    {
+      "id": "1",
+      "name": "Webhook Asistencia o Pago",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        180,
+        300
+      ],
+      "parameters": {
+        "path": "eduflujo-riesgo",
+        "httpMethod": "POST",
+        "responseMode": "lastNode"
+      }
+    },
+    {
+      "id": "2",
+      "name": "Calcular Índice de Riesgo (0-100)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        420,
+        300
+      ],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.EDUFLUJO_API_URL || 'http://localhost:5000'}}/api/risk/evaluate",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{$env.EDUFLUJO_API_KEY || 'eduflujo-demo-key-2026'}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"student_id\": {{$json.body.student_id || 2}}}"
+      }
+    },
+    {
+      "id": "3",
+      "name": "Switch Clasificación Riesgo",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "string": [
+                  {
+                    "value1": "={{$json.risk_level}}",
+                    "operation": "equals",
+                    "value2": "ROJO"
+                  }
+                ]
+              }
+            },
+            {
+              "conditions": {
+                "string": [
+                  {
+                    "value1": "={{$json.risk_level}}",
+                    "operation": "equals",
+                    "value2": "AMARILLO"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4",
+      "name": "Notificar Responsable DECE (Riesgo Alto)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        920,
+        220
+      ],
+      "continueOnFail": true,
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR_CREDENCIAL_TELEGRAM",
+          "name": "Telegram Bot EduFlujo360"
+        }
+      },
+      "parameters": {
+        "chatId": "={{$env.TELEGRAM_ADMIN_CHAT_ID}}",
+        "text": "=ALERTA ROJA EDUFLUJO 360: {{$json.student_name}} ({{$json.risk_score}}/100 pts). Alerta: {{$json.alert_created}} | Tarea: {{$json.task_created}}."
+      }
+    },
+    {
+      "id": "5",
+      "name": "Registrar Seguimiento Preventivo",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        920,
+        380
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "status",
+              "value": "Alerta preventiva registrada",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook Asistencia o Pago": {
+      "main": [
+        [
+          {
+            "node": "Calcular Índice de Riesgo (0-100)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular Índice de Riesgo (0-100)": {
+      "main": [
+        [
+          {
+            "node": "Switch Clasificación Riesgo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch Clasificación Riesgo": {
+      "main": [
+        [
+          {
+            "node": "Notificar Responsable DECE (Riesgo Alto)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar Seguimiento Preventivo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "tags": [
+    "EDUFLUJO360",
+    "EdTech2026",
+    "TrackT3"
+  ]
+}

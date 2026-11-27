@@ -1,0 +1,1 @@
+# EDUFLUJO 360 utiliza exclusivamente la biblioteca estándar de Python 3 (http.server + sqlite3)

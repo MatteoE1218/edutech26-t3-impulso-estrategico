@@ -1,0 +1,828 @@
+import os
+import sys
+import json
+import sqlite3
+import urllib.request
+import urllib.parse
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from urllib.parse import urlparse, parse_qs
+from datetime import datetime, timedelta
+
+BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+
+from scripts.seed_db import seed_database, calculate_risk, DB_PATH
+
+FRONTEND_DIR = os.path.join(BASE_DIR, "frontend")
+API_KEY_HEADER = os.environ.get("EDUFLUJO_API_KEY", "eduflujo-demo-key-2026")
+TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+TELEGRAM_DEFAULT_CHAT_ID = os.environ.get("TELEGRAM_DEFAULT_CHAT_ID", "")
+
+
+def get_db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON;")
+    return conn
+
+
+def ensure_db():
+    if not os.path.exists(DB_PATH):
+        seed_database()
+
+
+def log_audit(conn, actor, action, entity, details=""):
+    conn.execute(
+        "INSERT INTO audit_logs (actor, action, entity, details) VALUES (?, ?, ?, ?)",
+        (actor, action, entity, details)
+    )
+
+
+def send_telegram_if_configured(chat_id, text):
+    target_chat = chat_id or TELEGRAM_DEFAULT_CHAT_ID
+    if not TELEGRAM_BOT_TOKEN or not target_chat:
+        return {"sent": False, "channel": "Bandeja Interna (Telegram opcional sin configurar)"}
+    try:
+        url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
+        payload = urllib.parse.urlencode({"chat_id": target_chat, "text": text}).encode("utf-8")
+        req = urllib.request.Request(url, data=payload, method="POST")
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            return {"sent": resp.status == 200, "channel": "Telegram Bot + Bandeja Interna"}
+    except Exception as exc:
+        return {"sent": False, "channel": f"Bandeja Interna (Fallback Telegram: {str(exc)[:40]})"}
+
+
+def apply_on_time_incentive(conn, guardian_id, student_id, concept):
+    rules = dict(conn.execute("SELECT key, value FROM system_rules").fetchall())
+    pts = int(rules.get("points_on_time", 50))
+    streak_3 = int(rules.get("streak_special_recognition", 3))
+    streak_6 = int(rules.get("streak_institutional_benefit", 6))
+
+    g = conn.execute("SELECT * FROM guardians WHERE id = ?", (guardian_id,)).fetchone()
+    if not g:
+        return None
+    new_points = g["points"] + pts
+    new_streak = g["consecutive_on_time"] + 1
+    tier = g["recognition_tier"]
+    category = "Pago Puntual"
+    benefit = "Acumulación de puntos de cumplimiento"
+    approval = "APROBADO"
+
+    if new_streak >= streak_6:
+        tier = "EMBAJADOR INSTITUCIONAL"
+        category = "Beneficio Institucional Configurable"
+        benefit = "Solicitud de beneficio institucional (sujeto a aprobación de Dirección)"
+        approval = "PENDIENTE_APROBACION"
+    elif new_streak >= streak_3:
+        tier = "DESTACADO"
+        category = "Reconocimiento Especial"
+        benefit = "Mención de Honor y Prioridad en Trámites Administrativos"
+
+    conn.execute("UPDATE guardians SET points = ?, consecutive_on_time = ?, recognition_tier = ? WHERE id = ?",
+                 (new_points, new_streak, tier, guardian_id))
+    conn.execute("""
+        INSERT INTO incentives (guardian_id, student_id, event_type, points_awarded, category, benefit_name, approval_status, notes)
+        VALUES (?, ?, 'PAGO_PUNTUAL', ?, ?, ?, ?, ?)
+    """, (guardian_id, student_id, pts, category, benefit, approval, f"Cumplimiento puntual en {concept} (Racha: {new_streak})"))
+
+    return {
+        "guardian": g["full_name"],
+        "points_awarded": pts,
+        "total_points": new_points,
+        "consecutive_on_time": new_streak,
+        "tier": tier,
+        "benefit": benefit,
+        "approval_status": approval
+    }
+
+
+def recalculate_student_risk(conn, student_id, create_alert_if_needed=True):
+    st = conn.execute("""
+        SELECT s.*, g.response_rate, g.activity_score, g.full_name as guardian_name
+        FROM students s JOIN guardians g ON s.guardian_id = g.id
+        WHERE s.id = ?
+    """, (student_id,)).fetchone()
+    if not st:
+        return None
+
+    inv_stats = conn.execute("""
+        SELECT
+            COUNT(CASE WHEN status = 'VENCIDO' THEN 1 END) as overdue_count,
+            COALESCE(SUM(CASE WHEN status != 'PAGADO' THEN balance ELSE 0 END), 0) as total_debt
+        FROM invoices WHERE student_id = ?
+    """, (student_id,)).fetchone()
+
+    abs_count = conn.execute("""
+        SELECT COUNT(*) FROM attendance WHERE student_id = ? AND status = 'AUSENTE'
+    """, (student_id,)).fetchone()[0]
+
+    score, level, factors = calculate_risk(
+        inv_stats["overdue_count"], inv_stats["total_debt"], abs_count,
+        st["response_rate"], st["activity_score"]
+    )
+    conn.execute("UPDATE students SET risk_score = ?, risk_level = ?, risk_factors = ? WHERE id = ?",
+                 (score, level, json.dumps(factors, ensure_ascii=False), student_id))
+
+    alert_created = None
+    task_created = None
+    if create_alert_if_needed and level in ("AMARILLO", "ROJO"):
+        open_al = conn.execute("SELECT id, code FROM alerts WHERE student_id = ? AND status != 'RESUELTA'", (student_id,)).fetchone()
+        if not open_al:
+            next_al = conn.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM alerts").fetchone()[0]
+            al_code = f"ALT-{next_al:03d}"
+            assignee = "Psic. Carlos Benítez (DECE)" if level == "ROJO" else "Lic. Andrea Morales (Colecturía)"
+            rec_action = "Activar protocolo integral de acompañamiento familiar (DECE + Colecturía) y plan de facilidades." if level == "ROJO" else "Contacto preventivo para verificar situación de asistencia y pagos."
+            due_rev = (datetime.now() + timedelta(days=2 if level == "ROJO" else 5)).strftime("%Y-%m-%d")
+            cur = conn.execute("""
+                INSERT INTO alerts (code, student_id, guardian_id, risk_score, risk_level, factors, portfolio_value, recommended_action, assigned_to, due_date, status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ABIERTA')
+            """, (al_code, student_id, st["guardian_id"], score, level, json.dumps(factors, ensure_ascii=False), round(inv_stats["total_debt"], 2), rec_action, assignee, due_rev))
+            al_id = cur.lastrowid
+
+            next_tk = conn.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM tasks").fetchone()[0]
+            tk_code = f"TSK-{next_tk:03d}"
+            conn.execute("""
+                INSERT INTO tasks (code, alert_id, student_id, guardian_id, title, description, priority, assigned_to, due_date, status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDIENTE')
+            """, (
+                tk_code, al_id, student_id, st["guardian_id"],
+                f"Acompañamiento Temprano - {st['full_name']}",
+                f"Factores detectados: {', '.join(factors)}. {rec_action}",
+                "CRITICA" if level == "ROJO" else "ALTA",
+                assignee, due_rev
+            ))
+            alert_created = al_code
+            task_created = tk_code
+
+    return {
+        "student_id": student_id,
+        "student_name": st["full_name"],
+        "risk_score": score,
+        "risk_level": level,
+        "factors": factors,
+        "portfolio_value": round(inv_stats["total_debt"], 2),
+        "alert_created": alert_created,
+        "task_created": task_created
+    }
+
+
+def execute_collections(conn, ref_date_str="2026-11-27", target_guardian_id=None):
+    ref_date = datetime.strptime(ref_date_str, "%Y-%m-%d")
+    rules = dict(conn.execute("SELECT key, value FROM system_rules").fetchall())
+    d_before = int(rules.get("reminder_days_before", 3))
+    d_task = int(rules.get("priority_task_days", 7))
+    d_escalate = int(rules.get("escalation_days", 15))
+
+    sql = """
+        SELECT i.*, s.full_name as student_name, g.full_name as guardian_name, g.telegram_chat_id
+        FROM invoices i
+        JOIN students s ON i.student_id = s.id
+        JOIN guardians g ON i.guardian_id = g.id
+        WHERE i.status IN ('PENDIENTE', 'VENCIDO', 'PARCIAL')
+    """
+    params = []
+    if target_guardian_id:
+        sql += " AND i.guardian_id = ?"
+        params.append(int(target_guardian_id))
+
+    invoices = conn.execute(sql, params).fetchall()
+    generated_notifications = []
+    generated_tasks = []
+    skipped_duplicates = 0
+
+    for inv in invoices:
+        due_dt = datetime.strptime(inv["due_date"], "%Y-%m-%d")
+        delta_days = (ref_date - due_dt).days
+
+        rule_code = None
+        msg = None
+        create_task = False
+        priority = "MEDIA"
+        assignee = "Lic. Andrea Morales (Colecturía)"
+
+        if -d_before <= delta_days < 0:
+            rule_code = "PREV_3_DIAS"
+            msg = f"Hola {inv['guardian_name']}, recordatorio preventivo: la {inv['concept']} de {inv['student_name']} por ${inv['balance']:.2f} vence el {inv['due_date']}. Gracias por su puntualidad."
+        elif delta_days == 0:
+            rule_code = "DIA_VENCIMIENTO"
+            msg = f"Hola {inv['guardian_name']}, hoy ({inv['due_date']}) vence la {inv['concept']} de {inv['student_name']} (${inv['balance']:.2f}). Puede registrar su pago desde el portal."
+        elif 1 <= delta_days < d_task:
+            rule_code = "POST_3_DIAS"
+            msg = f"Estimado/a {inv['guardian_name']}, notamos un saldo pendiente de ${inv['balance']:.2f} en {inv['concept']} ({inv['student_name']}). Si ya realizó su pago, por favor regístrelo o contáctenos para apoyarle."
+        elif d_task <= delta_days < d_escalate:
+            rule_code = "TAREA_7_DIAS"
+            msg = f"Estimado/a {inv['guardian_name']}, su saldo pendiente de ${inv['balance']:.2f} ({inv['concept']}) presenta {delta_days} días de atraso. Nuestro equipo le contactará para brindarle opciones de regularización."
+            create_task = True
+            priority = "ALTA"
+        elif delta_days >= d_escalate:
+            rule_code = "ESCALAMIENTO_15_DIAS"
+            msg = f"Estimado/a {inv['guardian_name']}, desde Dirección Administrativa deseamos acompañarle respecto al saldo pendiente de ${inv['balance']:.2f} ({inv['concept']} - {inv['student_name']}) para acordar una alternativa."
+            create_task = True
+            priority = "CRITICA"
+            assignee = "Mgs. Patricia León (Dirección)"
+
+        if not rule_code:
+            continue
+
+        dedup_key = f"{inv['id']}-{rule_code}-{ref_date_str}"
+        exists = conn.execute("SELECT id FROM notifications WHERE dedup_key = ?", (dedup_key,)).fetchone()
+        if exists:
+            skipped_duplicates += 1
+            continue
+
+        tg = send_telegram_if_configured(inv["telegram_chat_id"], msg)
+        conn.execute("""
+            INSERT INTO notifications (dedup_key, guardian_id, student_id, invoice_id, concept, pending_amount, channel, rule_code, message, status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'ENVIADA')
+        """, (dedup_key, inv["guardian_id"], inv["student_id"], inv["id"], inv["concept"], inv["balance"], tg["channel"], rule_code, msg))
+        notif_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
+        generated_notifications.append({
+            "id": notif_id,
+            "guardian": inv["guardian_name"],
+            "student": inv["student_name"],
+            "concept": inv["concept"],
+            "pending_amount": inv["balance"],
+            "rule_code": rule_code,
+            "channel": tg["channel"]
+        })
+
+        if create_task:
+            t_next = conn.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM tasks").fetchone()[0]
+            t_code = f"TSK-{t_next:03d}"
+            conn.execute("""
+                INSERT INTO tasks (code, student_id, guardian_id, title, description, priority, assigned_to, due_date, status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDIENTE')
+            """, (
+                t_code, inv["student_id"], inv["guardian_id"],
+                f"Cobranza {rule_code} - {inv['student_name']}",
+                f"Dar seguimiento empático a {inv['guardian_name']} por ${inv['balance']:.2f} ({inv['concept']}).",
+                priority, assignee, (ref_date + timedelta(days=2)).strftime("%Y-%m-%d")
+            ))
+            generated_tasks.append({"code": t_code, "student": inv["student_name"], "priority": priority, "assigned_to": assignee})
+
+    log_audit(conn, "N8N_WORKFLOW_01", "RUN_COLLECTIONS", "invoices", f"Notificaciones: {len(generated_notifications)}, Tareas: {len(generated_tasks)}, Duplicados evitados: {skipped_duplicates}")
+    return {
+        "reference_date": ref_date_str,
+        "notifications_sent": len(generated_notifications),
+        "tasks_created": len(generated_tasks),
+        "duplicates_prevented": skipped_duplicates,
+        "notifications": generated_notifications,
+        "tasks": generated_tasks
+    }
+
+
+class EduFlujoHandler(BaseHTTPRequestHandler):
+    def log_message(self, format, *args):
+        pass
+
+    def send_json(self, payload, status=200):
+        raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def read_json_body(self):
+        length = int(self.headers.get("Content-Length", 0))
+        if length <= 0:
+            return {}
+        raw = self.rfile.read(length).decode("utf-8")
+        return json.loads(raw) if raw else {}
+
+    def check_auth(self):
+        provided = self.headers.get("X-API-Key", "")
+        origin = self.headers.get("Origin", "")
+        referer = self.headers.get("Referer", "")
+        if provided == API_KEY_HEADER or "localhost" in origin or "127.0.0.1" in origin or "localhost" in referer or "127.0.0.1" in referer or not origin:
+            return True
+        return False
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-API-Key")
+        self.end_headers()
+
+    def do_GET(self):
+        ensure_db()
+        parsed = urlparse(self.path)
+        path = parsed.path
+        qs = {k: v[0] for k, v in parse_qs(parsed.query).items()}
+
+        if path in ("/", "/index.html"):
+            with open(os.path.join(FRONTEND_DIR, "index.html"), "rb") as f:
+                html = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(html)))
+            self.end_headers()
+            self.wfile.write(html)
+            return
+
+        if path == "/api/health":
+            self.send_json({"status": "ok", "product": "EDUFLUJO 360", "timestamp": datetime.now().isoformat()})
+            return
+
+        conn = get_db()
+        try:
+            if path == "/api/dashboard":
+                where_clauses, params = [], []
+                if qs.get("month"):
+                    where_clauses.append("i.billing_month = ?")
+                    params.append(qs["month"])
+                if qs.get("course_id"):
+                    where_clauses.append("s.course_id = ?")
+                    params.append(int(qs["course_id"]))
+                if qs.get("student_id"):
+                    where_clauses.append("i.student_id = ?")
+                    params.append(int(qs["student_id"]))
+                if qs.get("guardian_id"):
+                    where_clauses.append("i.guardian_id = ?")
+                    params.append(int(qs["guardian_id"]))
+                if qs.get("status"):
+                    where_clauses.append("i.status = ?")
+                    params.append(qs["status"])
+
+                where_sql = ("WHERE " + " AND ".join(where_clauses)) if where_clauses else ""
+                totals = conn.execute(f"""
+                    SELECT
+                        COUNT(DISTINCT s.id) as total_students,
+                        COUNT(DISTINCT g.id) as total_guardians,
+                        COALESCE(SUM(i.amount), 0) as total_billed,
+                        COALESCE(SUM(i.paid_amount), 0) as total_collected,
+                        COALESCE(SUM(CASE WHEN i.status IN ('PENDIENTE','PARCIAL','VENCIDO') THEN i.balance ELSE 0 END), 0) as pending_portfolio,
+                        COALESCE(SUM(CASE WHEN i.status = 'VENCIDO' THEN i.balance ELSE 0 END), 0) as overdue_portfolio,
+                        COUNT(CASE WHEN i.status = 'PENDIENTE' THEN 1 END) as upcoming_invoices
+                    FROM invoices i
+                    JOIN students s ON i.student_id = s.id
+                    JOIN guardians g ON i.guardian_id = g.id
+                    {where_sql}
+                """, params).fetchone()
+
+                total_billed = round(totals["total_billed"], 2)
+                total_collected = round(totals["total_collected"], 2)
+                pending_portfolio = round(totals["pending_portfolio"], 2)
+                overdue_portfolio = round(totals["overdue_portfolio"], 2)
+                recovery_rate = round((total_collected / total_billed * 100), 2) if total_billed > 0 else 0.0
+
+                inst_counts = conn.execute("""
+                    SELECT
+                        (SELECT COUNT(*) FROM students) as all_students,
+                        (SELECT COUNT(*) FROM guardians) as all_guardians,
+                        (SELECT COUNT(*) FROM alerts WHERE status != 'RESUELTA') as open_alerts,
+                        (SELECT COUNT(*) FROM tasks WHERE status IN ('PENDIENTE','EN_PROGRESO','VENCIDA')) as pending_tasks
+                """).fetchone()
+
+                monthly_series = [dict(r) for r in conn.execute("""
+                    SELECT billing_month, ROUND(SUM(amount), 2) as projected,
+                           ROUND(SUM(paid_amount), 2) as collected,
+                           ROUND(SUM(CASE WHEN status = 'VENCIDO' THEN balance ELSE 0 END), 2) as overdue
+                    FROM invoices GROUP BY billing_month ORDER BY billing_month
+                """).fetchall()]
+
+                risk_dist = [dict(r) for r in conn.execute("SELECT risk_level, COUNT(*) as count FROM students GROUP BY risk_level").fetchall()]
+
+                decision_alerts = []
+                for r in conn.execute("""
+                    SELECT a.*, s.full_name as student_name, s.code as student_code, c.name as course_name, g.full_name as guardian_name
+                    FROM alerts a
+                    JOIN students s ON a.student_id = s.id
+                    JOIN courses c ON s.course_id = c.id
+                    JOIN guardians g ON a.guardian_id = g.id
+                    WHERE a.status != 'RESUELTA'
+                    ORDER BY a.risk_score DESC, a.portfolio_value DESC LIMIT 12
+                """).fetchall():
+                    d = dict(r)
+                    d["factors"] = json.loads(d["factors"])
+                    decision_alerts.append(d)
+
+                high_risk_combo = conn.execute("SELECT COUNT(*) FROM students WHERE risk_level = 'ROJO'").fetchone()[0]
+                recommendations = []
+                if high_risk_combo > 0:
+                    recommendations.append(f"Se identificaron {high_risk_combo} estudiantes en nivel de riesgo ROJO con combinación de atrasos financieros y ausencias. Se recomienda priorizar contacto empático personalizado y activar acompañamiento DECE + Colecturía.")
+                if overdue_portfolio > 0:
+                    recommendations.append(f"Cartera vencida activa de ${overdue_portfolio:,.2f}. Se sugiere ejecutar el Workflow 01 de Cobranza Preventiva antes de escalar casos mayores a 15 días.")
+                if not recommendations:
+                    recommendations.append("Indicadores estables. Mantener recordatorios preventivos 3 días antes del corte mensual.")
+
+                self.send_json({
+                    "kpis": {
+                        "students_count": totals["total_students"] if where_clauses else inst_counts["all_students"],
+                        "guardians_count": totals["total_guardians"] if where_clauses else inst_counts["all_guardians"],
+                        "collected_income": total_collected,
+                        "projected_income": total_billed,
+                        "pending_portfolio": pending_portfolio,
+                        "overdue_portfolio": overdue_portfolio,
+                        "recovery_rate": recovery_rate,
+                        "upcoming_invoices": totals["upcoming_invoices"],
+                        "open_alerts": inst_counts["open_alerts"],
+                        "pending_tasks": inst_counts["pending_tasks"]
+                    },
+                    "monthly_series": monthly_series,
+                    "risk_distribution": risk_dist,
+                    "decision_center": {"recommendations": recommendations, "priority_alerts": decision_alerts}
+                })
+                return
+
+            if path == "/api/courses":
+                self.send_json([dict(r) for r in conn.execute("SELECT * FROM courses ORDER BY id").fetchall()])
+                return
+
+            if path == "/api/students":
+                search = qs.get("q", "").strip().lower()
+                risk_level = qs.get("risk_level", "").strip()
+                sql = """
+                    SELECT s.*, c.name as course_name, c.monthly_fee, g.full_name as guardian_name, g.phone as guardian_phone,
+                           COALESCE((SELECT SUM(balance) FROM invoices WHERE student_id = s.id AND status != 'PAGADO'), 0) as total_pending
+                    FROM students s JOIN courses c ON s.course_id = c.id JOIN guardians g ON s.guardian_id = g.id WHERE 1=1
+                """
+                params = []
+                if search:
+                    sql += " AND (LOWER(s.full_name) LIKE ? OR LOWER(s.code) LIKE ? OR LOWER(g.full_name) LIKE ?)"
+                    params.extend([f"%{search}%", f"%{search}%", f"%{search}%"])
+                if risk_level:
+                    sql += " AND s.risk_level = ?"
+                    params.append(risk_level)
+                sql += " ORDER BY s.risk_score DESC, s.id ASC"
+                rows = []
+                for r in conn.execute(sql, params).fetchall():
+                    d = dict(r)
+                    d["risk_factors"] = json.loads(d["risk_factors"])
+                    d["total_pending"] = round(d["total_pending"], 2)
+                    rows.append(d)
+                self.send_json(rows)
+                return
+
+            if path == "/api/guardians":
+                rows = [dict(r) for r in conn.execute("""
+                    SELECT g.*, (SELECT COUNT(*) FROM students s WHERE s.guardian_id = g.id) as students_count,
+                           COALESCE((SELECT SUM(balance) FROM invoices i WHERE i.guardian_id = g.id AND i.status != 'PAGADO'), 0) as total_balance
+                    FROM guardians g ORDER BY g.id ASC
+                """).fetchall()]
+                for r in rows:
+                    r["total_balance"] = round(r["total_balance"], 2)
+                self.send_json(rows)
+                return
+
+            if path == "/api/invoices":
+                status = qs.get("status", "").strip()
+                sql = """
+                    SELECT i.*, s.full_name as student_name, s.code as student_code, c.name as course_name, g.full_name as guardian_name
+                    FROM invoices i JOIN students s ON i.student_id = s.id JOIN courses c ON s.course_id = c.id JOIN guardians g ON i.guardian_id = g.id
+                    WHERE 1=1
+                """
+                params = []
+                if status:
+                    sql += " AND i.status = ?"
+                    params.append(status)
+                sql += " ORDER BY CASE i.status WHEN 'VENCIDO' THEN 1 WHEN 'PARCIAL' THEN 2 WHEN 'PENDIENTE' THEN 3 ELSE 4 END, i.due_date ASC"
+                self.send_json([dict(r) for r in conn.execute(sql, params).fetchall()])
+                return
+
+            if path == "/api/notifications":
+                self.send_json([dict(r) for r in conn.execute("""
+                    SELECT n.*, g.full_name as guardian_name, s.full_name as student_name
+                    FROM notifications n JOIN guardians g ON n.guardian_id = g.id JOIN students s ON n.student_id = s.id
+                    ORDER BY n.id DESC LIMIT 100
+                """).fetchall()])
+                return
+
+            if path == "/api/alerts":
+                rows = []
+                for r in conn.execute("""
+                    SELECT a.*, s.full_name as student_name, s.code as student_code, c.name as course_name, g.full_name as guardian_name
+                    FROM alerts a JOIN students s ON a.student_id = s.id JOIN courses c ON s.course_id = c.id JOIN guardians g ON a.guardian_id = g.id
+                    ORDER BY a.risk_score DESC, a.id DESC
+                """).fetchall():
+                    d = dict(r)
+                    d["factors"] = json.loads(d["factors"])
+                    rows.append(d)
+                self.send_json(rows)
+                return
+
+            if path == "/api/tasks":
+                self.send_json([dict(r) for r in conn.execute("""
+                    SELECT t.*, s.full_name as student_name, s.risk_level, s.risk_score, g.full_name as guardian_name
+                    FROM tasks t JOIN students s ON t.student_id = s.id JOIN guardians g ON t.guardian_id = g.id
+                    ORDER BY CASE t.priority WHEN 'CRITICA' THEN 1 WHEN 'ALTA' THEN 2 WHEN 'MEDIA' THEN 3 ELSE 4 END, t.due_date ASC
+                """).fetchall()])
+                return
+
+            if path == "/api/incentives":
+                items = [dict(r) for r in conn.execute("""
+                    SELECT inc.*, g.full_name as guardian_name, g.points as total_points, g.consecutive_on_time, g.recognition_tier, s.full_name as student_name
+                    FROM incentives inc JOIN guardians g ON inc.guardian_id = g.id JOIN students s ON inc.student_id = s.id
+                    ORDER BY inc.id DESC LIMIT 100
+                """).fetchall()]
+                lb = [dict(r) for r in conn.execute("""
+                    SELECT id, code, full_name, points, consecutive_on_time, recognition_tier
+                    FROM guardians WHERE points > 0 ORDER BY points DESC, consecutive_on_time DESC LIMIT 15
+                """).fetchall()]
+                self.send_json({"history": items, "leaderboard": lb})
+                return
+
+            if path == "/api/reports/liquidity":
+                row = conn.execute("""
+                    SELECT ROUND(SUM(amount), 2) as projected_income, ROUND(SUM(paid_amount), 2) as collected_income,
+                           ROUND(SUM(CASE WHEN status != 'PAGADO' THEN balance ELSE 0 END), 2) as pending_portfolio,
+                           ROUND(SUM(CASE WHEN status = 'VENCIDO' THEN balance ELSE 0 END), 2) as overdue_portfolio
+                    FROM invoices
+                """).fetchone()
+                d = dict(row)
+                d["recovery_rate"] = round((d["collected_income"] / d["projected_income"] * 100), 2) if d["projected_income"] else 0.0
+                self.send_json(d)
+                return
+
+            if path == "/api/rules":
+                self.send_json([dict(r) for r in conn.execute("SELECT * FROM system_rules").fetchall()])
+                return
+
+            if path == "/api/audit":
+                self.send_json([dict(r) for r in conn.execute("SELECT * FROM audit_logs ORDER BY id DESC LIMIT 50").fetchall()])
+                return
+
+            self.send_json({"error": "Ruta no encontrada"}, 404)
+        finally:
+            conn.close()
+
+    def do_POST(self):
+        ensure_db()
+        if not self.check_auth():
+            self.send_json({"error": "No autorizado"}, 401)
+            return
+
+        path = urlparse(self.path).path
+        data = self.read_json_body()
+
+        if path == "/api/demo/reset":
+            seed_database()
+            self.send_json({"status": "ok", "message": "Base de datos DEMO reiniciada al estado inicial (150 estudiantes, 120 representantes)."})
+            return
+
+        conn = get_db()
+        try:
+            if path == "/api/students":
+                full_name = (data.get("full_name") or "").strip()
+                national_id = (data.get("national_id") or "").strip()
+                course_id = data.get("course_id")
+                guardian_id = data.get("guardian_id")
+                if not full_name or not national_id or not course_id or not guardian_id:
+                    self.send_json({"error": "Campos obligatorios faltantes"}, 400)
+                    return
+                next_num = conn.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM students").fetchone()[0]
+                code = f"EST-{next_num:03d}"
+                cur = conn.execute("INSERT INTO students (code, full_name, national_id, course_id, guardian_id) VALUES (?, ?, ?, ?, ?)",
+                                   (code, full_name, national_id, int(course_id), int(guardian_id)))
+                st_id = cur.lastrowid
+                log_audit(conn, "ADMIN", "CREATE_STUDENT", code, full_name)
+                conn.commit()
+                self.send_json(dict(conn.execute("SELECT * FROM students WHERE id = ?", (st_id,)).fetchone()), 201)
+                return
+
+            if path == "/api/guardians":
+                full_name = (data.get("full_name") or "").strip()
+                national_id = (data.get("national_id") or "").strip()
+                email = (data.get("email") or "").strip()
+                phone = (data.get("phone") or "").strip()
+                if not full_name or not national_id or not email or not phone:
+                    self.send_json({"error": "Campos obligatorios faltantes"}, 400)
+                    return
+                next_num = conn.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM guardians").fetchone()[0]
+                code = f"REP-{next_num:03d}"
+                cur = conn.execute("INSERT INTO guardians (code, full_name, national_id, email, phone) VALUES (?, ?, ?, ?, ?)",
+                                   (code, full_name, national_id, email, phone))
+                gd_id = cur.lastrowid
+                log_audit(conn, "ADMIN", "CREATE_GUARDIAN", code, full_name)
+                conn.commit()
+                self.send_json(dict(conn.execute("SELECT * FROM guardians WHERE id = ?", (gd_id,)).fetchone()), 201)
+                return
+
+            if path == "/api/invoices":
+                student_id = int(data.get("student_id"))
+                billing_month = data.get("billing_month", "").strip()
+                concept = data.get("concept", "").strip()
+                amount = float(data.get("amount", 0))
+                due_date = data.get("due_date", "").strip()
+                st = conn.execute("SELECT guardian_id FROM students WHERE id = ?", (student_id,)).fetchone()
+                if not st or amount <= 0:
+                    self.send_json({"error": "Datos inválidos"}, 400)
+                    return
+                next_num = conn.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM invoices").fetchone()[0]
+                code = f"PEN-{next_num:04d}"
+                status = "VENCIDO" if due_date < datetime.now().strftime("%Y-%m-%d") else "PENDIENTE"
+                cur = conn.execute("""
+                    INSERT INTO invoices (code, student_id, guardian_id, billing_month, concept, amount, paid_amount, balance, due_date, status)
+                    VALUES (?, ?, ?, ?, ?, ?, 0.0, ?, ?, ?)
+                """, (code, student_id, st["guardian_id"], billing_month, concept, amount, amount, due_date, status))
+                inv_id = cur.lastrowid
+                log_audit(conn, "ADMIN", "CREATE_INVOICE", code, f"{concept} - ${amount:.2f}")
+                conn.commit()
+                self.send_json(dict(conn.execute("SELECT * FROM invoices WHERE id = ?", (inv_id,)).fetchone()), 201)
+                return
+
+            if path == "/api/payments":
+                invoice_id = int(data.get("invoice_id"))
+                amount = float(data.get("amount", 0))
+                method = data.get("payment_method", "Transferencia Bancaria")
+                ref = data.get("reference_number") or f"TRX-{datetime.now().strftime('%H%M%S')}"
+                paid_at = data.get("paid_at") or datetime.now().strftime("%Y-%m-%d")
+                inv = conn.execute("SELECT * FROM invoices WHERE id = ?", (invoice_id,)).fetchone()
+                if not inv or amount <= 0 or amount > inv["balance"] + 0.01:
+                    self.send_json({"error": "Monto inválido o factura inexistente"}, 400)
+                    return
+                new_paid = round(inv["paid_amount"] + amount, 2)
+                new_balance = round(max(0.0, inv["amount"] - new_paid), 2)
+                new_status = "PAGADO" if new_balance == 0 else "PARCIAL"
+                is_on_time = 1 if (new_status == "PAGADO" and paid_at <= inv["due_date"]) else 0
+
+                next_pay = conn.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM payments").fetchone()[0]
+                receipt_code = f"REC-{next_pay:04d}"
+                conn.execute("""
+                    INSERT INTO payments (receipt_code, invoice_id, student_id, guardian_id, amount, payment_method, reference_number, paid_at, is_on_time, notes)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pago registrado')
+                """, (receipt_code, inv["id"], inv["student_id"], inv["guardian_id"], amount, method, ref, paid_at, is_on_time))
+                conn.execute("UPDATE invoices SET paid_amount = ?, balance = ?, status = ? WHERE id = ?",
+                             (new_paid, new_balance, new_status, inv["id"]))
+                inc_res = apply_on_time_incentive(conn, inv["guardian_id"], inv["student_id"], inv["concept"]) if is_on_time else None
+                recalculate_student_risk(conn, inv["student_id"])
+                log_audit(conn, "COLECTURIA", "REGISTER_PAYMENT", receipt_code, f"{inv['code']} -> ${amount:.2f} ({new_status})")
+                conn.commit()
+                self.send_json({
+                    "receipt_code": receipt_code,
+                    "invoice": dict(conn.execute("SELECT * FROM invoices WHERE id = ?", (inv["id"],)).fetchone()),
+                    "is_on_time": bool(is_on_time),
+                    "incentive": inc_res
+                }, 201)
+                return
+
+            if path == "/api/collections/run":
+                res = execute_collections(conn, data.get("reference_date") or "2026-11-27", data.get("guardian_id"))
+                conn.commit()
+                self.send_json(res)
+                return
+
+            if path == "/api/risk/evaluate":
+                if data.get("student_id"):
+                    res = recalculate_student_risk(conn, int(data["student_id"]), True)
+                    log_audit(conn, "N8N_WORKFLOW_02", "EVALUATE_RISK", f"EST-{int(data['student_id']):03d}", f"{res['risk_level']} ({res['risk_score']})")
+                    conn.commit()
+                    self.send_json(res)
+                    return
+                items = []
+                for r in conn.execute("SELECT id FROM students").fetchall():
+                    ev = recalculate_student_risk(conn, r["id"], True)
+                    if ev["risk_level"] in ("AMARILLO", "ROJO"):
+                        items.append(ev)
+                log_audit(conn, "N8N_WORKFLOW_02", "EVALUATE_ALL_RISKS", "students", f"Alertas: {len(items)}")
+                conn.commit()
+                self.send_json({"evaluated_alerts": len(items), "items": items[:25]})
+                return
+
+            if path == "/api/attendance":
+                student_id = int(data.get("student_id"))
+                status = (data.get("status") or "AUSENTE").upper()
+                date_str = data.get("date") or datetime.now().strftime("%Y-%m-%d")
+                conn.execute("INSERT INTO attendance (student_id, date, status, reason) VALUES (?, ?, ?, ?)",
+                             (student_id, date_str, status, data.get("reason", "")))
+                risk_res = recalculate_student_risk(conn, student_id, True)
+                log_audit(conn, "ACADEMICO", "RECORD_ATTENDANCE", f"EST-{student_id:03d}", status)
+                conn.commit()
+                self.send_json({"status": "ok", "risk": risk_res}, 201)
+                return
+
+            if path == "/api/incentives":
+                conn.execute("UPDATE incentives SET approval_status = ? WHERE id = ?",
+                             (data.get("approval_status", "OTORGADO"), int(data["id"])))
+                log_audit(conn, "DIRECCION", "APPROVE_INCENTIVE", f"INC-{int(data['id']):03d}", "OTORGADO")
+                conn.commit()
+                self.send_json({"status": "ok"})
+                return
+
+            if path == "/api/reports/liquidity":
+                row = conn.execute("""
+                    SELECT ROUND(SUM(amount), 2) as projected_income, ROUND(SUM(paid_amount), 2) as collected_income,
+                           ROUND(SUM(CASE WHEN status != 'PAGADO' THEN balance ELSE 0 END), 2) as pending_portfolio,
+                           ROUND(SUM(CASE WHEN status = 'VENCIDO' THEN balance ELSE 0 END), 2) as overdue_portfolio
+                    FROM invoices
+                """).fetchone()
+                d = dict(row)
+                d["recovery_rate"] = round((d["collected_income"] / d["projected_income"] * 100), 2) if d["projected_income"] else 0.0
+                log_audit(conn, "N8N_WORKFLOW_04", "LIQUIDITY_REPORT", "finance", json.dumps(d))
+                conn.commit()
+                self.send_json(d)
+                return
+
+            if path == "/api/tasks/overdue-followups":
+                today_str = datetime.now().strftime("%Y-%m-%d")
+                tasks = [dict(r) for r in conn.execute("""
+                    SELECT t.*, s.full_name as student_name, s.risk_score, s.risk_level, g.full_name as guardian_name
+                    FROM tasks t JOIN students s ON t.student_id = s.id JOIN guardians g ON t.guardian_id = g.id
+                    WHERE t.status IN ('PENDIENTE', 'EN_PROGRESO', 'VENCIDA') ORDER BY s.risk_score DESC, t.due_date ASC
+                """).fetchall()]
+                for t in tasks:
+                    if t["due_date"] < today_str and t["status"] != "VENCIDA":
+                        conn.execute("UPDATE tasks SET status = 'VENCIDA' WHERE id = ?", (t["id"],))
+                log_audit(conn, "N8N_WORKFLOW_05", "FOLLOWUP_CHECK", "tasks", f"Tareas revisadas: {len(tasks)}")
+                conn.commit()
+                self.send_json({"checked_at": today_str, "open_tasks_count": len(tasks), "tasks": tasks})
+                return
+
+            if path.startswith("/api/demo/scenario/"):
+                sc = path.split("/")[-1].upper()
+                if sc == "A":
+                    res = execute_collections(conn, "2026-11-27", 1)
+                    conn.commit()
+                    self.send_json({
+                        "scenario": "A — Recuperación de Cartera (Familia Pérez)",
+                        "summary": "Se identificaron 2 mensualidades vencidas ($160.00) y 1 próxima a vencer (Noviembre). Se enviaron recordatorios preventivos y se creó tarea administrativa prioritaria.",
+                        "details": res
+                    })
+                    return
+                elif sc == "B":
+                    risk_res = recalculate_student_risk(conn, 2, True)
+                    log_audit(conn, "DEMO_HACKATHON", "SCENARIO_B", "EST-002", f"Riesgo {risk_res['risk_level']} ({risk_res['risk_score']} pts)")
+                    conn.commit()
+                    self.send_json({
+                        "scenario": "B — Alerta Temprana (Familia Gómez)",
+                        "summary": f"Riesgo {risk_res['risk_level']} detectado ({risk_res['risk_score']}/100 pts). Se registró alerta {risk_res['alert_created']} y se asignó tarea {risk_res['task_created']} al equipo DECE.",
+                        "details": risk_res
+                    })
+                    return
+                elif sc == "C":
+                    next_inv = conn.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM invoices").fetchone()[0]
+                    inv_code = f"PEN-{next_inv:04d}"
+                    cur = conn.execute("""
+                        INSERT INTO invoices (code, student_id, guardian_id, billing_month, concept, amount, paid_amount, balance, due_date, status)
+                        VALUES (?, 3, 3, '2026-12', 'Pensión Diciembre 2026 (Anticipada)', 80.0, 80.0, 0.0, '2026-12-05', 'PAGADO')
+                    """, (inv_code,))
+                    inv_id = cur.lastrowid
+                    next_pay = conn.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM payments").fetchone()[0]
+                    rec_code = f"REC-{next_pay:04d}"
+                    conn.execute("""
+                        INSERT INTO payments (receipt_code, invoice_id, student_id, guardian_id, amount, payment_method, reference_number, paid_at, is_on_time, notes)
+                        VALUES (?, ?, 3, 3, 80.0, 'Transferencia Anticipada', 'TRX-DEMO-999', '2026-11-27', 1, 'Pago anticipado Escenario C')
+                    """, (rec_code, inv_id))
+                    inc_res = apply_on_time_incentive(conn, 3, 3, "Pensión Diciembre 2026 (Anticipada)")
+                    log_audit(conn, "DEMO_HACKATHON", "SCENARIO_C", "REP-003", f"Pago {rec_code} + {inc_res['points_awarded']} pts")
+                    conn.commit()
+                    self.send_json({
+                        "scenario": "C — Fidelización (Familia Torres)",
+                        "summary": f"Pago anticipado registrado ({rec_code}). Se asignaron +{inc_res['points_awarded']} puntos (Total: {inc_res['total_points']} pts) y reconocimiento '{inc_res['tier']}'.",
+                        "details": inc_res
+                    })
+                    return
+
+            self.send_json({"error": "Endpoint POST no válido"}, 404)
+        finally:
+            conn.close()
+
+    def do_PUT(self):
+        ensure_db()
+        path = urlparse(self.path).path
+        data = self.read_json_body()
+        if path == "/api/rules":
+            conn = get_db()
+            for k, v in data.items():
+                conn.execute("UPDATE system_rules SET value = ? WHERE key = ?", (str(v), k))
+            log_audit(conn, "ADMIN", "UPDATE_RULES", "system_rules", json.dumps(data))
+            conn.commit()
+            conn.close()
+            self.send_json({"status": "ok"})
+
+    def do_PATCH(self):
+        ensure_db()
+        path = urlparse(self.path).path
+        data = self.read_json_body()
+        conn = get_db()
+        try:
+            if path == "/api/alerts":
+                conn.execute("UPDATE alerts SET status = ?, resolution_notes = ? WHERE id = ?",
+                             (data.get("status", "RESUELTA"), data.get("resolution_notes", ""), int(data["id"])))
+                log_audit(conn, "ADMIN", "UPDATE_ALERT", f"ALT-{int(data['id']):03d}", data.get("status", "RESUELTA"))
+                conn.commit()
+                self.send_json({"status": "ok"})
+                return
+            if path == "/api/tasks":
+                conn.execute("UPDATE tasks SET status = ?, outcome = ? WHERE id = ?",
+                             (data.get("status", "COMPLETADA"), data.get("outcome", ""), int(data["id"])))
+                log_audit(conn, "STAFF", "UPDATE_TASK", f"TSK-{int(data['id']):03d}", data.get("status", "COMPLETADA"))
+                conn.commit()
+                self.send_json({"status": "ok"})
+                return
+        finally:
+            conn.close()
+
+
+def run_server(port=5000):
+    ensure_db()
+    server = ThreadingHTTPServer(("0.0.0.0", port), EduFlujoHandler)
+    print(f"EDUFLUJO 360 ejecutándose en http://localhost:{port}")
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    run_server(int(os.environ.get("PORT", 5000)))
