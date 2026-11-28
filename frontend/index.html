@@ -3,712 +3,585 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EDUFLUJO 360 — Gestión Preventiva de Pensiones y Liquidez</title>
+  <title>EDUFLUJO 360 — Cobranza Preventiva y Retención Estudiantil</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
+    :root {
+      --bg-canvas: #0b1120;
+      --bg-card: rgba(17, 25, 45, 0.88);
+      --border-subtle: rgba(148, 163, 184, 0.16);
+    }
     body {
-      background:
-        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.08), transparent 34%),
-        radial-gradient(circle at 88% 8%, rgba(79, 70, 229, 0.09), transparent 38%),
-        #F1F5F9;
-      color: #0F172A;
-      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.12), transparent 40%),
+                  radial-gradient(circle at 85% 10%, rgba(59, 130, 246, 0.14), transparent 42%),
+                  var(--bg-canvas);
+      color: #f1f5f9;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
     }
-    .glass-dark {
-      background: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(9, 13, 24, 0.98) 100%);
-      backdrop-filter: blur(14px);
+    .glass-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.55);
     }
-    .elevated-card {
-      background: #FFFFFF;
-      border: 1px solid rgba(15, 23, 42, 0.07);
-      box-shadow:
-        0 1px 2px rgba(15, 23, 42, 0.04),
-        0 10px 24px -12px rgba(15, 23, 42, 0.08);
-      transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+    .nav-btn.active {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(59, 130, 246, 0.18));
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #ffffff;
     }
-    .elevated-card:hover {
-      transform: translateY(-2px);
-      border-color: rgba(16, 185, 129, 0.35);
-      box-shadow:
-        0 4px 8px rgba(15, 23, 42, 0.05),
-        0 16px 32px -14px rgba(15, 23, 42, 0.14);
-    }
-    .nav-pill {
-      position: relative;
-      transition: all 170ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .nav-pill.is-active {
-      background: linear-gradient(90deg, rgba(16, 185, 129, 0.18) 0%, rgba(79, 70, 229, 0.14) 100%);
-      color: #FFFFFF;
-      box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.32);
-    }
-    .nav-pill.is-active .nav-icon-wrap {
-      background: #10B981;
-      color: #06281E;
-    }
-    .compact-rail { width: 84px !important; }
-    .compact-rail .rail-text,
-    .compact-rail .rail-meta,
-    .compact-rail .rail-section-label { display: none; }
-    .tabular-nums { font-variant-numeric: tabular-nums; }
   </style>
 </head>
-<body class="min-h-screen flex p-3 sm:p-4 gap-4">
-
-  <aside id="rail" class="w-64 shrink-0 glass-dark text-slate-300 rounded-2xl border border-slate-800/90 flex flex-col justify-between transition-all duration-200 shadow-2xl select-none">
-    <div>
-      <div class="px-4 py-4 border-b border-slate-800/80 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 text-slate-950 font-extrabold flex items-center justify-center shrink-0 shadow-lg shadow-emerald-500/20">
-            E3
-          </div>
-          <div class="rail-text min-w-0">
-            <div class="text-white font-bold text-sm tracking-tight truncate">EDUFLUJO 360</div>
-            <div class="text-[11px] text-emerald-400/90 font-medium truncate">Preventive Finance OS</div>
-          </div>
-        </div>
-        <button onclick="toggleRail()" title="Alternar barra lateral" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/80 transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12M8 12h12m-12 5h12M4 7h.01M4 12h.01M4 17h.01"/>
-          </svg>
-        </button>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-30 glass-card border-b border-slate-800/80 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-emerald-400 to-blue-600 flex items-center justify-center font-bold text-slate-950 shadow-lg">
+        E360
       </div>
-
-      <div class="px-3 pt-4">
-        <div class="rail-section-label px-2.5 pb-2 text-[10px] font-semibold uppercase tracking-widest text-slate-500">
-          Módulos Clave
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-bold text-lg tracking-tight text-white">EDUFLUJO 360</h1>
+          <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            DEMO / SIMULADOS
+          </span>
         </div>
-        <nav class="space-y-1.5">
-          <button data-nav="resumen" onclick="setView('resumen')" class="nav-pill is-active w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-sm font-medium hover:bg-slate-800/60 hover:text-white">
-            <span class="flex items-center gap-3 min-w-0">
-              <span class="nav-icon-wrap w-8 h-8 rounded-lg bg-slate-800/90 text-emerald-400 flex items-center justify-center shrink-0 transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
-              </span>
-              <span class="rail-text truncate">Resumen</span>
-            </span>
-          </button>
-
-          <button data-nav="cobranza" onclick="setView('cobranza')" class="nav-pill w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-sm font-medium hover:bg-slate-800/60 hover:text-white">
-            <span class="flex items-center gap-3 min-w-0">
-              <span class="nav-icon-wrap w-8 h-8 rounded-lg bg-slate-800/90 text-indigo-400 flex items-center justify-center shrink-0 transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
-              </span>
-              <span class="rail-text truncate">Cobranza y n8n</span>
-            </span>
-            <span id="rail-ev-count" class="rail-meta text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 tabular-nums">0</span>
-          </button>
-
-          <button data-nav="riesgo" onclick="setView('riesgo')" class="nav-pill w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-sm font-medium hover:bg-slate-800/60 hover:text-white">
-            <span class="flex items-center gap-3 min-w-0">
-              <span class="nav-icon-wrap w-8 h-8 rounded-lg bg-slate-800/90 text-amber-400 flex items-center justify-center shrink-0 transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V4a2 2 0 10-4 0v1.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-              </span>
-              <span class="rail-text truncate">Riesgo y Tareas</span>
-            </span>
-            <span id="rail-task-count" class="rail-meta text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 tabular-nums">0</span>
-          </button>
-
-          <button data-nav="familias" onclick="setView('familias')" class="nav-pill w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-sm font-medium hover:bg-slate-800/60 hover:text-white">
-            <span class="flex items-center gap-3 min-w-0">
-              <span class="nav-icon-wrap w-8 h-8 rounded-lg bg-slate-800/90 text-teal-400 flex items-center justify-center shrink-0 transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-              </span>
-              <span class="rail-text truncate">Familias</span>
-            </span>
-          </button>
-
-          <button data-nav="incentivos" onclick="setView('incentivos')" class="nav-pill w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-sm font-medium hover:bg-slate-800/60 hover:text-white">
-            <span class="flex items-center gap-3 min-w-0">
-              <span class="nav-icon-wrap w-8 h-8 rounded-lg bg-slate-800/90 text-emerald-400 flex items-center justify-center shrink-0 transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-              </span>
-              <span class="rail-text truncate">Incentivos y Reportes</span>
-            </span>
-          </button>
-
-          <button data-nav="demo" onclick="setView('demo')" class="nav-pill w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-sm font-medium hover:bg-slate-800/60 hover:text-white">
-            <span class="flex items-center gap-3 min-w-0">
-              <span class="nav-icon-wrap w-8 h-8 rounded-lg bg-slate-800/90 text-fuchsia-400 flex items-center justify-center shrink-0 transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-              </span>
-              <span class="rail-text truncate">Modo Demo</span>
-            </span>
-          </button>
-        </nav>
+        <p class="text-xs text-slate-400">De reactiva a preventiva · Liquidez, cobranza Gmail y retención estudiantil</p>
       </div>
     </div>
 
-    <div class="p-3 m-3 rounded-xl bg-slate-900/90 border border-slate-800 text-xs">
-      <div class="flex items-center justify-between gap-2">
-        <span class="flex items-center gap-2 min-w-0">
-          <span id="status-pulse" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
-          <span id="status-text" class="rail-text text-slate-200 font-medium truncate">Sistema Listo</span>
-        </span>
-        <button onclick="fetchDashboard()" class="rail-meta text-[11px] text-emerald-400 hover:underline">Sync</button>
-      </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button onclick="toggleDemoPanel()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shadow-md shadow-emerald-500/20">
+        ⚡ MODO DEMO HACKATHON
+      </button>
+      <button onclick="resetDemo()" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+        ↺ Reiniciar Demo
+      </button>
     </div>
-  </aside>
+  </header>
 
-  <div class="flex-1 flex flex-col gap-4 min-w-0">
-    <header class="elevated-card rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <h1 id="view-heading" class="text-lg font-bold tracking-tight text-slate-900 truncate">Resumen Ejecutivo</h1>
-        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 border border-emerald-500/25">
-          Checkpoint 2
-        </span>
+  <!-- Demo Drawer / Panel -->
+  <section id="demo-panel" class="mx-5 mt-4 glass-card rounded-2xl p-4 border border-emerald-500/30">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div>
+        <h2 class="text-sm font-bold text-emerald-300 uppercase tracking-wider">Escenarios Controlados — Modo Demo Hackathon</h2>
+        <p class="text-xs text-slate-400">Cada escenario ejecuta una acción distinta en la base de datos y actualiza los indicadores en vivo.</p>
       </div>
-
-      <div class="flex items-center gap-2.5">
-        <input id="search-input" type="text" oninput="renderAll()" placeholder="Filtrar familia o alumno..."
-               class="w-56 px-3.5 py-1.5 text-sm rounded-xl bg-slate-100/80 border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition" />
-        <button onclick="setView('demo')" class="px-4 py-1.5 rounded-xl text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition">
-          Abrir Demos
+      <div class="flex items-center gap-2 text-xs">
+        <span class="text-slate-400">Webhook n8n (POST):</span>
+        <input id="n8n-webhook-url" type="text" value="http://localhost:5678/webhook-test/eduflujo-riesgo"
+               class="bg-slate-900/90 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-200 w-72 text-xs" />
+        <button onclick="triggerN8nWebhook()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold transition">
+          Disparar n8n
         </button>
       </div>
-    </header>
+    </div>
 
-    <section class="rounded-2xl bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950 text-white p-5 sm:p-6 shadow-xl border border-slate-800 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-      <div class="space-y-1">
-        <div class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-400">
-          <span>GESTIÓN PREVENTIVA · CARTERA Y RETENCIÓN</span>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <button onclick="runScenario('A')" class="text-left p-3.5 rounded-xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-700/80 hover:border-emerald-400/50 transition group">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-bold text-emerald-400">ESCENARIO A · COBRANZA</span>
+          <span class="text-[11px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300">Familia Pérez</span>
         </div>
-        <h2 class="text-xl sm:text-2xl font-bold tracking-tight">EDUFLUJO 360 en Vivo</h2>
-        <p class="text-xs sm:text-sm text-slate-300 max-w-2xl">
-          Evalúa morosidad, detecta riesgo estudiantil (0–100), asigna incentivos por puntualidad y traza eventos en n8n con reinicio controlado.
-        </p>
-      </div>
+        <p class="text-xs text-slate-300 font-medium">2 vencidas ($160) + 1 próxima a vencer → Recordatorios Gmail + Tarea</p>
+      </button>
 
-      <div class="flex flex-wrap items-center gap-2 shrink-0">
-        <button onclick="triggerScenario('A')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition">
-          Escenario A · Pérez
-        </button>
-        <button onclick="triggerScenario('B')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
-          Escenario B · Gómez
-        </button>
-        <button onclick="triggerScenario('C')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
-          Escenario C · Torres
-        </button>
-        <button onclick="triggerReset()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-          Reiniciar
-        </button>
-      </div>
-    </section>
+      <button onclick="runScenario('B')" class="text-left p-3.5 rounded-xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-700/80 hover:border-rose-400/50 transition group">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-bold text-rose-400">ESCENARIO B · ALERTA RIESGO</span>
+          <span class="text-[11px] px-2 py-0.5 rounded bg-rose-500/10 text-rose-300">Familia Gómez</span>
+        </div>
+        <p class="text-xs text-slate-300 font-medium">Mora + ausencias + baja respuesta → Riesgo ROJO + Seguimiento DECE</p>
+      </button>
 
-    <div id="toast-bar" class="hidden rounded-2xl border px-4 py-3 text-sm font-medium flex items-center justify-between bg-emerald-50 border-emerald-200 text-emerald-950 shadow-sm">
-      <span id="toast-msg">Actualizado.</span>
-      <button onclick="document.getElementById('toast-bar').classList.add('hidden')" class="text-xs font-bold underline ml-4">Ocultar</button>
+      <button onclick="runScenario('C')" class="text-left p-3.5 rounded-xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-700/80 hover:border-blue-400/50 transition group">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-bold text-blue-400">ESCENARIO C · FIDELIZACIÓN</span>
+          <span class="text-[11px] px-2 py-0.5 rounded bg-blue-500/10 text-blue-300">Familia Torres</span>
+        </div>
+        <p class="text-xs text-slate-300 font-medium">Pago anticipado puntual → +50 puntos y categoría de reconocimiento</p>
+      </button>
     </div>
 
-    <section id="kpi-cards" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5"></section>
+    <div id="scenario-result" class="mt-3 hidden p-3 rounded-xl bg-slate-950/80 border border-slate-700 text-xs text-slate-200"></div>
+  </section>
 
-    <section id="sec-resumen" class="grid grid-cols-1 xl:grid-cols-3 gap-5">
-      <div class="xl:col-span-2 elevated-card rounded-2xl p-5">
-        <div class="flex items-center justify-between mb-4">
-          <div>
-            <h3 class="text-base font-bold text-slate-900">Desempeño por Curso</h3>
-            <p class="text-xs text-slate-500">Cobros al día, pendientes, mora y cartera acumulada</p>
+  <!-- Main Layout -->
+  <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 p-5">
+    <!-- Sidebar -->
+    <aside class="lg:col-span-2 flex lg:flex-col gap-1.5 overflow-x-auto pb-2 lg:pb-0">
+      <button data-view="dashboard" onclick="switchView('dashboard')" class="nav-btn active text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold border border-transparent text-slate-300 hover:bg-slate-800/70 transition whitespace-nowrap">1. Dashboard</button>
+      <button data-view="students" onclick="switchView('students')" class="nav-btn text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold border border-transparent text-slate-300 hover:bg-slate-800/70 transition whitespace-nowrap">2. Estudiantes</button>
+      <button data-view="guardians" onclick="switchView('guardians')" class="nav-btn text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold border border-transparent text-slate-300 hover:bg-slate-800/70 transition whitespace-nowrap">3. Representantes</button>
+      <button data-view="invoices" onclick="switchView('invoices')" class="nav-btn text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold border border-transparent text-slate-300 hover:bg-slate-800/70 transition whitespace-nowrap">4. Pensiones</button>
+      <button data-view="collections" onclick="switchView('collections')" class="nav-btn text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold border border-transparent text-slate-300 hover:bg-slate-800/70 transition whitespace-nowrap">5. Cobranza</button>
+      <button data-view="alerts" onclick="switchView('alerts')" class="nav-btn text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold border border-transparent text-slate-300 hover:bg-slate-800/70 transition whitespace-nowrap">6. Alertas</button>
+      <button data-view="tasks" onclick="switchView('tasks')" class="nav-btn text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold border border-transparent text-slate-300 hover:bg-slate-800/70 transition whitespace-nowrap">7. Seguimiento</button>
+      <button data-view="incentives" onclick="switchView('incentives')" class="nav-btn text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold border border-transparent text-slate-300 hover:bg-slate-800/70 transition whitespace-nowrap">8. Incentivos</button>
+      <button data-view="reports" onclick="switchView('reports')" class="nav-btn text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold border border-transparent text-slate-300 hover:bg-slate-800/70 transition whitespace-nowrap">9. Reportes</button>
+      <button data-view="config" onclick="switchView('config')" class="nav-btn text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold border border-transparent text-slate-300 hover:bg-slate-800/70 transition whitespace-nowrap">10. Configuración</button>
+    </aside>
+
+    <!-- Content Area -->
+    <main class="lg:col-span-10 space-y-5">
+      <!-- Filters -->
+      <div class="glass-card rounded-2xl p-3.5 flex flex-wrap items-center gap-3">
+        <span class="text-xs font-semibold text-slate-400">Filtros:</span>
+        <select id="filter-month" onchange="loadDashboard()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200">
+          <option value="">Todos los meses</option>
+          <option value="2026-09">2026-09</option>
+          <option value="2026-10">2026-10</option>
+          <option value="2026-11">2026-11</option>
+        </select>
+        <select id="filter-course" onchange="loadDashboard()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200">
+          <option value="">Todos los cursos</option>
+        </select>
+        <select id="filter-status" onchange="loadDashboard()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200">
+          <option value="">Todos los estados</option>
+          <option value="PAGADO">PAGADO</option>
+          <option value="PARCIAL">PARCIAL</option>
+          <option value="PENDIENTE">PENDIENTE</option>
+          <option value="VENCIDO">VENCIDO</option>
+        </select>
+        <button onclick="clearFilters()" class="text-xs text-emerald-400 hover:underline ml-auto">Limpiar filtros</button>
+      </div>
+
+      <!-- VIEW: DASHBOARD -->
+      <div id="view-dashboard" class="space-y-5">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="kpi-grid"></div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <div class="xl:col-span-5 glass-card rounded-2xl p-4">
+            <h3 class="text-sm font-bold text-white mb-3">Liquidez: Proyectado vs. Cobrado vs. Vencido</h3>
+            <canvas id="liquidityChart" height="190"></canvas>
           </div>
-          <button onclick="setView('cobranza')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">Ir a cobranza →</button>
+
+          <div class="xl:col-span-7 glass-card rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-emerald-300 uppercase tracking-wide">Centro de Decisiones EduFlujo</h3>
+              <span class="text-[11px] text-slate-400">Priorización preventiva</span>
+            </div>
+            <div id="decision-center-list" class="space-y-2.5 max-h-72 overflow-y-auto pr-1"></div>
+          </div>
         </div>
+      </div>
+
+      <!-- VIEW: STUDENTS -->
+      <div id="view-students" class="hidden glass-card rounded-2xl p-4">
+        <h3 class="text-sm font-bold text-white mb-3">Estudiantes y Evaluación de Riesgo (0–100)</h3>
         <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left">
-            <thead>
-              <tr class="border-b border-slate-100 text-[11px] font-bold uppercase text-slate-400">
-                <th class="py-2.5 pr-3">Curso</th>
-                <th class="py-2.5 px-3">Pagadas</th>
-                <th class="py-2.5 px-3">Pendientes</th>
-                <th class="py-2.5 px-3">En mora</th>
-                <th class="py-2.5 pl-3 text-right">Cartera</th>
-              </tr>
+          <table class="w-full text-xs text-left">
+            <thead class="text-slate-400 border-b border-slate-800">
+              <tr><th class="py-2">Código</th><th>Estudiante</th><th>Curso</th><th>Representante</th><th>Saldo</th><th>Ausencias</th><th>Riesgo</th><th>Acción</th></tr>
             </thead>
-            <tbody id="tbl-courses" class="divide-y divide-slate-100 tabular-nums"></tbody>
+            <tbody id="students-tbody" class="divide-y divide-slate-800/70"></tbody>
           </table>
         </div>
       </div>
 
-      <div class="elevated-card rounded-2xl p-5">
-        <div class="flex items-center justify-between mb-4">
+      <!-- VIEW: GUARDIANS -->
+      <div id="view-guardians" class="hidden glass-card rounded-2xl p-4">
+        <h3 class="text-sm font-bold text-white mb-3">Representantes / Familias (Gmail y Puntos)</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="text-slate-400 border-b border-slate-800">
+              <tr><th class="py-2">Código</th><th>Representante</th><th>Gmail</th><th>Respuesta</th><th>Puntos</th><th>Categoría</th></tr>
+            </thead>
+            <tbody id="guardians-tbody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- VIEW: INVOICES -->
+      <div id="view-invoices" class="hidden glass-card rounded-2xl p-4">
+        <h3 class="text-sm font-bold text-white mb-3">Pensiones / Mensualidades</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="text-slate-400 border-b border-slate-800">
+              <tr><th class="py-2">Código</th><th>Estudiante</th><th>Mes</th><th>Monto</th><th>Saldo</th><th>Vence</th><th>Estado</th><th>Pago</th></tr>
+            </thead>
+            <tbody id="invoices-tbody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- VIEW: COLLECTIONS -->
+      <div id="view-collections" class="hidden glass-card rounded-2xl p-4 space-y-4">
+        <div class="flex items-center justify-between">
           <div>
-            <h3 class="text-base font-bold text-slate-900">Centro de Decisiones</h3>
-            <p class="text-xs text-slate-500">Prioridades preventivas y responsables</p>
+            <h3 class="text-sm font-bold text-white">Cobranza Preventiva por Gmail (con Deduplicación)</h3>
+            <p class="text-xs text-slate-400">Genera recordatorios a los correos de representantes sin duplicar envíos.</p>
           </div>
-          <button onclick="setView('riesgo')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">Ver alertas →</button>
+          <button onclick="runCollections()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950">
+            Ejecutar Cobranza Ahora
+          </button>
         </div>
-        <div id="box-decisions" class="space-y-3"></div>
-      </div>
-    </section>
-
-    <section id="sec-cobranza" class="hidden space-y-5">
-      <div class="elevated-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 class="text-base font-bold text-slate-900">Orquestación de Cobranza y Eventos</h3>
-          <p class="text-xs text-slate-500">Ejecuta recordatorios sin duplicados, simula fallos de cola y recupera eventos</p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button onclick="runCobranza()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">Ejecutar Cobranza</button>
-          <button onclick="simFallo()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 transition">Simular Fallo</button>
-          <button onclick="recEventos()" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">Recuperar Eventos</button>
-        </div>
+        <div id="notifications-list" class="space-y-2"></div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div class="elevated-card rounded-2xl p-5">
-          <h4 class="text-sm font-bold text-slate-900 mb-3">Mensualidades y Saldos</h4>
-          <div class="overflow-x-auto max-h-96">
-            <table class="w-full text-xs text-left">
-              <thead>
-                <tr class="border-b border-slate-100 text-slate-400 uppercase">
-                  <th class="py-2 pr-2">Folio</th>
-                  <th class="py-2 px-2">Estudiante</th>
-                  <th class="py-2 px-2">Mes</th>
-                  <th class="py-2 px-2">Saldo</th>
-                  <th class="py-2 pl-2">Estado</th>
-                </tr>
-              </thead>
-              <tbody id="tbl-invoices" class="divide-y divide-slate-100 tabular-nums"></tbody>
-            </table>
+      <!-- VIEW: ALERTS -->
+      <div id="view-alerts" class="hidden glass-card rounded-2xl p-4">
+        <h3 class="text-sm font-bold text-white mb-3">Alertas Tempranas Registradas</h3>
+        <div id="alerts-list" class="space-y-2.5"></div>
+      </div>
+
+      <!-- VIEW: TASKS -->
+      <div id="view-tasks" class="hidden glass-card rounded-2xl p-4">
+        <h3 class="text-sm font-bold text-white mb-3">Tareas de Seguimiento Administrativo y DECE</h3>
+        <div id="tasks-list" class="space-y-2"></div>
+      </div>
+
+      <!-- VIEW: INCENTIVES -->
+      <div id="view-incentives" class="hidden glass-card rounded-2xl p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Programa de Incentivos y Fidelización</h3>
+          <button onclick="awardBonusPoints()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white">
+            +50 pts Pago Puntual (Familia Torres)
+          </button>
+        </div>
+        <div id="incentives-list" class="space-y-2"></div>
+      </div>
+
+      <!-- VIEW: REPORTS -->
+      <div id="view-reports" class="hidden glass-card rounded-2xl p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Reporte Ejecutivo de Liquidez y Simulador de Ahorro</h3>
+          <button onclick="generateLiquidityReport()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500 text-slate-950">
+            Generar Reporte de Liquidez
+          </button>
+        </div>
+        <div id="liquidity-report-box" class="p-3 rounded-xl bg-slate-900/80 border border-slate-700 text-xs"></div>
+
+        <div class="border-t border-slate-800 pt-4">
+          <h4 class="text-xs font-bold text-emerald-300 uppercase mb-2">Simulador Editable de Ahorro Administrativo</h4>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+            <label class="block">Recordatorios / mes
+              <input id="sim-cases" type="number" value="100" oninput="calcSavings()" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5" />
+            </label>
+            <label class="block">Min manuales
+              <input id="sim-manual" type="number" value="5" oninput="calcSavings()" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5" />
+            </label>
+            <label class="block">Min automatizados
+              <input id="sim-auto" type="number" value="1" oninput="calcSavings()" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5" />
+            </label>
+            <label class="block">Costo hora ($ USD)
+              <input id="sim-rate" type="number" value="4" oninput="calcSavings()" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5" />
+            </label>
           </div>
-        </div>
-
-        <div class="elevated-card rounded-2xl p-5">
-          <h4 class="text-sm font-bold text-slate-900 mb-3">Eventos Registrados</h4>
-          <div id="box-events" class="space-y-2.5 max-h-96 overflow-y-auto text-xs"></div>
-        </div>
-      </div>
-    </section>
-
-    <section id="sec-riesgo" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-5">
-      <div class="elevated-card rounded-2xl p-5">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="text-base font-bold text-slate-900">Alertas de Riesgo (0–100)</h3>
-          <button onclick="evalRiesgo(2)" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800">Evaluar Gómez</button>
-        </div>
-        <div id="box-alerts" class="space-y-3 text-sm"></div>
-      </div>
-      <div class="elevated-card rounded-2xl p-5">
-        <h3 class="text-base font-bold text-slate-900 mb-3">Tareas Administrativas</h3>
-        <div id="box-tasks" class="space-y-2.5 text-sm"></div>
-      </div>
-    </section>
-
-    <section id="sec-familias" class="hidden elevated-card rounded-2xl p-5">
-      <h3 class="text-base font-bold text-slate-900 mb-3">Directorio de Familias y Estudiantes</h3>
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm text-left">
-          <thead>
-            <tr class="border-b border-slate-100 text-xs font-bold uppercase text-slate-400">
-              <th class="py-2.5 pr-3">Código</th>
-              <th class="py-2.5 px-3">Estudiante</th>
-              <th class="py-2.5 px-3">Curso</th>
-              <th class="py-2.5 px-3">Representante</th>
-              <th class="py-2.5 px-3">Riesgo</th>
-              <th class="py-2.5 pl-3 text-right">Puntos</th>
-            </tr>
-          </thead>
-          <tbody id="tbl-students" class="divide-y divide-slate-100 tabular-nums"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="sec-incentivos" class="hidden space-y-5">
-      <div class="elevated-card rounded-2xl p-5 flex items-center justify-between gap-3">
-        <div>
-          <h3 class="text-base font-bold text-slate-900">Incentivos y Reporte de Liquidez</h3>
-          <p class="text-xs text-slate-500">Consulta puntos por puntualidad, auditoría y genera proyección de caja</p>
-        </div>
-        <button onclick="genLiquidez()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">Reporte Liquidez</button>
-      </div>
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div class="elevated-card rounded-2xl p-5">
-          <h4 class="text-sm font-bold text-slate-900 mb-3">Reconocimientos y Puntos</h4>
-          <div id="box-incentives" class="space-y-2.5 text-sm"></div>
-        </div>
-        <div class="elevated-card rounded-2xl p-5">
-          <h4 class="text-sm font-bold text-slate-900 mb-3">Registro de Auditoría</h4>
-          <div id="box-audit" class="space-y-2 text-xs font-mono"></div>
-        </div>
-      </div>
-    </section>
-
-    <section id="sec-demo" class="hidden elevated-card rounded-2xl p-6 space-y-5">
-      <div>
-        <h3 class="text-lg font-bold text-slate-900">Guía Interactiva de Escenarios Demo</h3>
-        <p class="text-sm text-slate-600 mt-1">
-          Cada escenario modifica los datos reales de demostración (en SQLite si el backend está activo o en el estado local de la sesión) para que puedas comprobar cambios en KPIs, alertas, tareas, incentivos y eventos.
-        </p>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="rounded-2xl border border-slate-200 p-4 bg-slate-50/60 space-y-2">
-          <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800">ESCENARIO A · COBRANZA</span>
-          <h4 class="font-bold text-slate-900">Familia Pérez (Mateo Pérez)</h4>
-          <p class="text-xs text-slate-600">Detecta $160 de cartera vencida y 1 cuota próxima a vencer; emite recordatorio preventivo y crea tarea administrativa.</p>
-          <button onclick="triggerScenario('A')" class="w-full mt-2 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white">Probar Escenario A</button>
-        </div>
-
-        <div class="rounded-2xl border border-rose-200 p-4 bg-rose-50/40 space-y-2">
-          <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800">ESCENARIO B · RIESGO</span>
-          <h4 class="font-bold text-slate-900">Familia Gómez (Sofía Gómez)</h4>
-          <p class="text-xs text-slate-600">Suma inasistencia, recalcula el índice de riesgo (0–100) a nivel ROJO con explicación de factores y asigna seguimiento DECE.</p>
-          <button onclick="triggerScenario('B')" class="w-full mt-2 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white">Probar Escenario B</button>
-        </div>
-
-        <div class="rounded-2xl border border-emerald-200 p-4 bg-emerald-50/40 space-y-2">
-          <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">ESCENARIO C · INCENTIVOS</span>
-          <h4 class="font-bold text-slate-900">Familia Torres (Lucas Torres)</h4>
-          <p class="text-xs text-slate-600">Registra pago anticipado puntual, aumenta ingresos cobrados, suma +50 puntos y actualiza el nivel de reconocimiento.</p>
-          <button onclick="triggerScenario('C')" class="w-full mt-2 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">Probar Escenario C</button>
+          <p id="sim-output" class="mt-3 text-xs font-semibold text-emerald-300"></p>
         </div>
       </div>
 
-      <div class="pt-2 flex items-center gap-3">
-        <button onclick="triggerReset()" class="px-4 py-2 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-800 hover:bg-slate-100">
-          ↺ Reiniciar Estado Inicial Demo
+      <!-- VIEW: CONFIG -->
+      <div id="view-config" class="hidden glass-card rounded-2xl p-4 space-y-3">
+        <h3 class="text-sm font-bold text-white">Cola de Eventos n8n y Recuperación</h3>
+        <button onclick="recoverEvents()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500 text-slate-950">
+          Recuperar Eventos Pendientes
         </button>
+        <div id="events-list" class="space-y-2 text-xs"></div>
       </div>
-    </section>
+    </main>
   </div>
 
   <script>
-    const API = window.location.origin.includes("localhost") || window.location.origin.includes("127.0.0.1")
-      ? window.location.origin
-      : "http://127.0.0.1:8123";
+    let chartInstance = null;
 
-    let activeNav = "resumen";
-    let db = seedState();
-    let online = false;
-
-    function seedState() {
-      return {
-        kpis: {
-          total_students: 150,
-          total_guardians: 120,
-          collected_income: 24525,
-          projected_income: 36960,
-          pending_portfolio: 12435,
-          overdue_portfolio: 7420,
-          recovery_rate: 66.4,
-          upcoming_invoices: 98,
-          open_alerts: 3,
-          open_tasks: 3
-        },
-        course_summary: [
-          { id: 1, name: "1.o Basico", paid: 28, pending: 10, overdue: 2, debt_amount: 320 },
-          { id: 2, name: "2.o Basico", paid: 25, pending: 11, overdue: 4, debt_amount: 640 },
-          { id: 3, name: "3.o Basico", paid: 30, pending: 8, overdue: 2, debt_amount: 340 },
-          { id: 4, name: "4.o Basico", paid: 26, pending: 10, overdue: 4, debt_amount: 680 }
-        ],
-        invoices: [
-          { code: "PEN-0001", student_name: "Mateo Perez", month_label: "2026-09", balance: 80, status: "VENCIDO" },
-          { code: "PEN-0002", student_name: "Mateo Perez", month_label: "2026-10", balance: 80, status: "VENCIDO" },
-          { code: "PEN-0004", student_name: "Sofia Gomez", month_label: "2026-09", balance: 85, status: "VENCIDO" }
-        ],
-        alerts: [
-          { student_name: "Sofia Gomez", severity: "ROJO", reason: "2 vencidas + 5 ausencias + baja respuesta", portfolio_value: 170, recommended_action: "Seguimiento DECE en 24h", responsible: "Equipo DECE" },
-          { student_name: "Mateo Perez", severity: "AMARILLO", reason: "2 vencidas ($160) + 1 por vencer", portfolio_value: 160, recommended_action: "Recordatorio preventivo y acuerdo", responsible: "Colecturia" }
-        ],
-        tasks: [
-          { title: "Seguimiento DECE - Sofia Gomez", priority: "ALTA", responsible: "Equipo DECE", due_date: "2026-11-29" },
-          { title: "Cobranza preventiva - Mateo Perez ($160)", priority: "ALTA", responsible: "Colecturia", due_date: "2026-11-30" }
-        ],
-        events: [
-          { event_id: "EVT-INIT-01", workflow_name: "01_cobranza_preventiva", status: "DISPATCHED", detail: "Estado inicial listo para pruebas" }
-        ],
-        incentives: [
-          { guardian_name: "Familia Torres (Luis Torres)", points_awarded: 150, tier: "Impulso Plata", reason: "3 pagos puntuales consecutivos" }
-        ],
-        audit_logs: [
-          { action: "UI_READY", entity: "DASHBOARD", detail: "Interfaz elevada cargada", created_at: "2026-11-28 12:30:00" }
-        ],
-        students: [
-          { code: "EST-001", full_name: "Mateo Perez", course_name: "2.o Basico", guardian_name: "Familia Perez", risk_score: 58, risk_level: "AMARILLO", points: 60 },
-          { code: "EST-002", full_name: "Sofia Gomez", course_name: "4.o Basico", guardian_name: "Familia Gomez", risk_score: 86, risk_level: "ROJO", points: 20 },
-          { code: "EST-003", full_name: "Lucas Torres", course_name: "6.o Basico", guardian_name: "Familia Torres", risk_score: 5, risk_level: "VERDE", points: 150 }
-        ]
-      };
+    function toggleDemoPanel() {
+      const p = document.getElementById("demo-panel");
+      p.classList.toggle("hidden");
     }
 
-    function notify(msg) {
-      const bar = document.getElementById("toast-bar");
-      document.getElementById("toast-msg").textContent = msg;
-      bar.classList.remove("hidden");
-    }
-
-    function toggleRail() {
-      document.getElementById("rail").classList.toggle("compact-rail");
-    }
-
-    function setView(name) {
-      activeNav = name;
-      document.querySelectorAll(".nav-pill").forEach(el => {
-        el.classList.toggle("is-active", el.dataset.nav === name);
+    function switchView(viewName) {
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.view === viewName);
       });
-      const titles = {
-        resumen: "Resumen Ejecutivo",
-        cobranza: "Cobranza Preventiva y Eventos",
-        riesgo: "Riesgo Estudiantil y Tareas",
-        familias: "Familias y Estudiantes",
-        incentivos: "Incentivos y Reportes",
-        demo: "Escenarios del Modo Demo"
-      };
-      document.getElementById("view-heading").textContent = titles[name] || "EDUFLUJO 360";
-      document.querySelectorAll("section[id^='sec-']").forEach(sec => {
-        sec.classList.toggle("hidden", sec.id !== `sec-${name}`);
+      document.querySelectorAll("[id^='view-']").forEach(el => {
+        el.classList.toggle("hidden", el.id !== `view-${viewName}`);
       });
-      renderAll();
+      if (viewName === "dashboard") loadDashboard();
+      if (viewName === "students") loadStudents();
+      if (viewName === "guardians") loadGuardians();
+      if (viewName === "invoices") loadInvoices();
+      if (viewName === "collections") loadCollections();
+      if (viewName === "alerts") loadAlerts();
+      if (viewName === "tasks") loadTasks();
+      if (viewName === "incentives") loadIncentives();
+      if (viewName === "reports") { generateLiquidityReport(); calcSavings(); }
+      if (viewName === "config") loadEvents();
     }
 
-    async function fetchDashboard() {
-      const q = encodeURIComponent(document.getElementById("search-input").value || "");
-      try {
-        const res = await fetch(`${API}/api/dashboard?q=${q}`);
-        if (!res.ok) throw new Error();
-        db = await res.json();
-        online = true;
-      } catch (e) {
-        online = false;
+    function clearFilters() {
+      document.getElementById("filter-month").value = "";
+      document.getElementById("filter-course").value = "";
+      document.getElementById("filter-status").value = "";
+      loadDashboard();
+    }
+
+    async function loadDashboard() {
+      const q = new URLSearchParams({
+        month: document.getElementById("filter-month").value,
+        course_id: document.getElementById("filter-course").value,
+        status: document.getElementById("filter-status").value
+      });
+      const res = await fetch(`/api/dashboard?${q.toString()}`);
+      const data = await res.json();
+
+      const courseSelect = document.getElementById("filter-course");
+      if (courseSelect.options.length <= 1 && data.courses) {
+        data.courses.forEach(c => {
+          const opt = document.createElement("option");
+          opt.value = c.id;
+          opt.textContent = c.name;
+          courseSelect.appendChild(opt);
+        });
       }
-      document.getElementById("status-pulse").className = online
-        ? "w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"
-        : "w-2.5 h-2.5 rounded-full bg-indigo-400 shrink-0";
-      document.getElementById("status-text").textContent = online ? "Backend 8123 En Vivo" : "Demo Interactiva Activa";
-      renderAll();
-    }
 
-    function renderAll() {
-      const k = db.kpis || {};
-      const q = (document.getElementById("search-input").value || "").trim().toLowerCase();
-
-      document.getElementById("rail-ev-count").textContent = (db.events || []).length;
-      document.getElementById("rail-task-count").textContent = k.open_tasks ?? 0;
-
-      const recPct = Math.min(100, Math.max(0, Number(k.recovery_rate || 0)));
+      const k = data.kpis;
       const cards = [
-        { title: "Ingresos Cobrados", val: `$${Number(k.collected_income || 0).toLocaleString()}`, sub: `Proyectado $${Number(k.projected_income || 0).toLocaleString()}`, bar: recPct, barColor: "bg-emerald-500", textTone: "text-emerald-700" },
-        { title: "Recuperación", val: `${recPct}%`, sub: "Avance de recaudo", bar: recPct, barColor: "bg-indigo-600", textTone: "text-slate-900" },
-        { title: "Cartera Vencida", val: `$${Number(k.overdue_portfolio || 0).toLocaleString()}`, sub: `Pendiente $${Number(k.pending_portfolio || 0).toLocaleString()}`, bar: 42, barColor: "bg-rose-600", textTone: "text-rose-600" },
-        { title: "Estudiantes", val: k.total_students ?? 150, sub: `${k.total_guardians ?? 120} representantes`, bar: 85, barColor: "bg-slate-800", textTone: "text-slate-900" },
-        { title: "Alertas Activas", val: k.open_alerts ?? 0, sub: "Detección temprana", bar: 35, barColor: "bg-amber-500", textTone: "text-amber-600" },
-        { title: "Tareas Abiertas", val: k.open_tasks ?? 0, sub: "Seguimiento pendiente", bar: 50, barColor: "bg-indigo-500", textTone: "text-indigo-600" }
+        { label: "Recaudado", val: `$${k.collected_income.toFixed(2)}`, sub: `Proyectado: $${k.projected_income.toFixed(2)}`, color: "text-emerald-400" },
+        { label: "Cartera Vencida", val: `$${k.overdue_portfolio.toFixed(2)}`, sub: `${k.overdue_invoices_count} facturas vencidas`, color: "text-rose-400" },
+        { label: "Recuperación", val: `${k.recovery_rate}%`, sub: `Saldo pendiente: $${k.pending_portfolio.toFixed(2)}`, color: "text-blue-400" },
+        { label: "Riesgo ROJO", val: `${k.red_risk_count}`, sub: `${k.open_tasks_count} tareas · ${k.notifications_count} correos`, color: "text-amber-300" }
       ];
 
-      document.getElementById("kpi-cards").innerHTML = cards.map(c => `
-        <div class="elevated-card rounded-2xl p-4 flex flex-col justify-between">
-          <div>
-            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${c.title}</div>
-            <div class="text-xl font-extrabold mt-1 tabular-nums ${c.textTone}">${c.val}</div>
-            <div class="text-[11px] text-slate-500 mt-0.5 truncate">${c.sub}</div>
-          </div>
-          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-3">
-            <div class="h-full ${c.barColor} rounded-full" style="width:${c.bar}%"></div>
-          </div>
+      document.getElementById("kpi-grid").innerHTML = cards.map(c => `
+        <div class="glass-card rounded-2xl p-4">
+          <p class="text-xs text-slate-400">${c.label}</p>
+          <p class="text-2xl font-bold mt-1 ${c.color}">${c.val}</p>
+          <p class="text-[11px] text-slate-400 mt-1">${c.sub}</p>
         </div>
       `).join("");
 
-      document.getElementById("tbl-courses").innerHTML = (db.course_summary || []).slice(0, 6).map(c => `
-        <tr class="hover:bg-slate-50/80">
-          <td class="py-2.5 pr-3 font-semibold text-slate-800">${c.name}</td>
-          <td class="py-2.5 px-3 text-emerald-700 font-medium">${c.paid}</td>
-          <td class="py-2.5 px-3 text-amber-700 font-medium">${c.pending}</td>
-          <td class="py-2.5 px-3 text-rose-600 font-semibold">${c.overdue}</td>
-          <td class="py-2.5 pl-3 text-right font-bold text-slate-900">$${Number(c.debt_amount || 0).toFixed(0)}</td>
-        </tr>
-      `).join("");
-
-      document.getElementById("box-decisions").innerHTML = (db.alerts || []).slice(0, 4).map(a => {
-        const badge = a.severity === "ROJO"
-          ? "bg-rose-500/10 text-rose-700 border-rose-500/25"
-          : "bg-amber-500/10 text-amber-800 border-amber-500/25";
-        return `
-          <div class="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/70 space-y-1">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-bold text-xs text-slate-900">${a.student_name}</span>
-              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${badge}">${a.severity}</span>
+      document.getElementById("decision-center-list").innerHTML = (data.decision_center || []).map(item => `
+        <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex items-start justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded ${item.severity === 'ALTO' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300'}">${item.severity}</span>
+              <span class="text-xs font-semibold text-white">${item.title}</span>
             </div>
-            <p class="text-xs text-slate-600">${a.reason}</p>
-            <div class="text-[11px] text-slate-500 flex justify-between pt-1">
-              <span>${a.recommended_action}</span>
-              <span class="font-semibold text-slate-700">${a.responsible}</span>
-            </div>
+            <p class="text-[11px] text-slate-400 mt-1">${item.reason} · <span class="text-emerald-300">Acción:</span> ${item.recommended_action}</p>
           </div>
-        `;
-      }).join("");
-
-      const filteredInv = (db.invoices || []).filter(i => !q || (i.student_name || "").toLowerCase().includes(q) || (i.code || "").toLowerCase().includes(q));
-      document.getElementById("tbl-invoices").innerHTML = filteredInv.slice(0, 20).map(inv => `
-        <tr>
-          <td class="py-2 pr-2 font-mono font-semibold text-slate-700">${inv.code}</td>
-          <td class="py-2 px-2 text-slate-800">${inv.student_name}</td>
-          <td class="py-2 px-2 text-slate-500">${inv.month_label}</td>
-          <td class="py-2 px-2 font-bold text-slate-900">$${Number(inv.balance || 0).toFixed(2)}</td>
-          <td class="py-2 pl-2"><span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700">${inv.status}</span></td>
-        </tr>
-      `).join("");
-
-      document.getElementById("box-events").innerHTML = (db.events || []).map(ev => `
-        <div class="p-3 rounded-xl border border-slate-200/80 flex items-center justify-between gap-2">
-          <div>
-            <div class="font-bold text-slate-800">${ev.workflow_name} · <span class="font-mono text-[11px] text-indigo-600">${ev.event_id}</span></div>
-            <div class="text-slate-500">${ev.detail}</div>
+          <div class="text-right shrink-0">
+            <p class="text-xs font-bold text-slate-200">$${Number(item.portfolio_value || 0).toFixed(2)}</p>
+            <p class="text-[10px] text-slate-400">${item.owner}</p>
           </div>
-          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-700">${ev.status}</span>
         </div>
       `).join("");
 
-      document.getElementById("box-alerts").innerHTML = (db.alerts || []).map(a => `
-        <div class="p-3.5 rounded-xl border border-slate-200/80 space-y-1">
-          <div class="flex justify-between items-center">
-            <span class="font-bold text-slate-900">${a.student_name}</span>
-            <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-700">${a.severity} · $${Number(a.portfolio_value || 0).toFixed(0)}</span>
-          </div>
-          <p class="text-xs text-slate-600">${a.reason}</p>
-          <p class="text-xs text-slate-500">Acción: ${a.recommended_action} · ${a.responsible}</p>
-        </div>
-      `).join("");
-
-      document.getElementById("box-tasks").innerHTML = (db.tasks || []).map(t => `
-        <div class="p-3.5 rounded-xl border border-slate-200/80 flex items-center justify-between gap-2">
-          <div>
-            <div class="font-semibold text-slate-900">${t.title}</div>
-            <div class="text-xs text-slate-500">Responsable: ${t.responsible} · Vence: ${t.due_date}</div>
-          </div>
-          <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-700">${t.priority}</span>
-        </div>
-      `).join("");
-
-      const filteredStu = (db.students || []).filter(s => !q || (s.full_name || "").toLowerCase().includes(q) || (s.guardian_name || "").toLowerCase().includes(q));
-      document.getElementById("tbl-students").innerHTML = filteredStu.slice(0, 25).map(s => `
-        <tr>
-          <td class="py-2 pr-3 font-mono text-xs text-slate-600">${s.code}</td>
-          <td class="py-2 px-3 font-semibold text-slate-900">${s.full_name}</td>
-          <td class="py-2 px-3 text-slate-600">${s.course_name}</td>
-          <td class="py-2 px-3 text-slate-600">${s.guardian_name}</td>
-          <td class="py-2 px-3"><span class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-800">${s.risk_level} (${s.risk_score})</span></td>
-          <td class="py-2 pl-3 text-right font-extrabold text-emerald-700">${s.points} pts</td>
-        </tr>
-      `).join("");
-
-      document.getElementById("box-incentives").innerHTML = (db.incentives || []).map(i => `
-        <div class="p-3.5 rounded-xl border border-slate-200/80 flex items-center justify-between">
-          <div>
-            <div class="font-bold text-slate-900">${i.guardian_name}</div>
-            <div class="text-xs text-slate-500">${i.reason} · ${i.tier}</div>
-          </div>
-          <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700">+${i.points_awarded} pts</span>
-        </div>
-      `).join("");
-
-      document.getElementById("box-audit").innerHTML = (db.audit_logs || []).map(au => `
-        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-700">
-          [${au.created_at}] <strong>${au.action}</strong>: ${au.detail}
-        </div>
-      `).join("");
+      const ctx = document.getElementById("liquidityChart").getContext("2d");
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: (data.monthly_series || []).map(m => m.billing_month),
+          datasets: [
+            { label: "Proyectado ($)", data: (data.monthly_series || []).map(m => m.projected), backgroundColor: "rgba(59, 130, 246, 0.7)" },
+            { label: "Cobrado ($)", data: (data.monthly_series || []).map(m => m.collected), backgroundColor: "rgba(16, 185, 129, 0.8)" },
+            { label: "Vencido ($)", data: (data.monthly_series || []).map(m => m.overdue), backgroundColor: "rgba(244, 63, 94, 0.75)" }
+          ]
+        },
+        options: { responsive: true, plugins: { legend: { labels: { color: "#cbd5e1", font: { size: 11 } } } }, scales: { x: { ticks: { color: "#94a3b8" } }, y: { ticks: { color: "#94a3b8" } } } }
+      });
     }
 
-    async function callApiOrLocal(path, payload, localFn) {
+    async function runScenario(sc) {
+      const res = await fetch(`/api/demo/scenario/${sc}`, { method: "POST" });
+      const data = await res.json();
+      const box = document.getElementById("scenario-result");
+      box.classList.remove("hidden");
+      box.innerHTML = `<strong class="text-emerald-300">${data.title}:</strong> ${data.summary}`;
+      await loadDashboard();
+    }
+
+    async function resetDemo() {
+      const res = await fetch("/api/demo/reset", { method: "POST" });
+      const data = await res.json();
+      const box = document.getElementById("scenario-result");
+      box.classList.remove("hidden");
+      box.innerHTML = `<strong class="text-amber-300">Reinicio:</strong> ${data.message}`;
+      await loadDashboard();
+    }
+
+    async function triggerN8nWebhook() {
+      const url = document.getElementById("n8n-webhook-url").value.trim();
+      const box = document.getElementById("scenario-result");
+      box.classList.remove("hidden");
       try {
-        const res = await fetch(`${API}${path}`, {
+        const res = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({ student_id: 2, source: "eduflujo-360-web" })
         });
-        if (!res.ok) throw new Error();
-        const data = await res.json();
-        await fetchDashboard();
-        return data;
-      } catch (e) {
-        online = false;
-        const localRes = localFn();
-        renderAll();
-        return localRes;
+        const txt = await res.text();
+        box.innerHTML = `<strong class="text-blue-300">Webhook n8n (${res.status}):</strong> ${txt.slice(0, 240)}`;
+      } catch (err) {
+        box.innerHTML = `<strong class="text-rose-300">Error al contactar n8n:</strong> Verifica que n8n esté activo y acepte POST (${err.message})`;
       }
     }
 
-    async function triggerScenario(code) {
-      const res = await callApiOrLocal("/api/demo/scenario", { scenario: code }, () => {
-        const id = `EVT-DEMO-${code}-${Date.now().toString().slice(-4)}`;
-        if (code === "A") {
-          db.kpis.open_tasks = (db.kpis.open_tasks || 0) + 1;
-          db.tasks.unshift({ title: "Escenario A - Acuerdo Familia Pérez ($160 vencidos)", priority: "ALTA", responsible: "Colecturía", due_date: "2026-11-30" });
-          db.events.unshift({ event_id: id, workflow_name: "01_cobranza_preventiva", status: "DISPATCHED", detail: "Recordatorio y tarea creados para Familia Pérez" });
-          return { summary: "Escenario A (Familia Pérez): $160 de saldo vencido detectado, recordatorio emitido y tarea creada." };
-        }
-        if (code === "B") {
-          db.kpis.open_alerts = (db.kpis.open_alerts || 0) + 1;
-          db.kpis.open_tasks = (db.kpis.open_tasks || 0) + 1;
-          db.alerts.unshift({ student_name: "Sofía Gómez", severity: "ROJO", reason: "2 vencidas + 6 ausencias + baja respuesta", portfolio_value: 170, recommended_action: "Intervención DECE prioritaria", responsible: "Equipo DECE" });
-          db.tasks.unshift({ title: "Escenario B - Seguimiento DECE Sofía Gómez (Riesgo 92/100)", priority: "ALTA", responsible: "Equipo DECE", due_date: "2026-11-29" });
-          db.events.unshift({ event_id: id, workflow_name: "02_detector_riesgo", status: "DISPATCHED", detail: "Riesgo ROJO (92/100) asignado a DECE" });
-          return { summary: "Escenario B (Familia Gómez): riesgo ROJO (92/100) por mora + ausencias + baja respuesta; tarea asignada a DECE." };
-        }
-        db.kpis.collected_income = (db.kpis.collected_income || 24525) + 90;
-        db.incentives.unshift({ guardian_name: "Familia Torres (Luis Torres)", points_awarded: 50, tier: "Impulso Oro", reason: "Pago anticipado puntual — Escenario C" });
-        db.events.unshift({ event_id: id, workflow_name: "03_incentivos", status: "DISPATCHED", detail: "+50 puntos otorgados a Familia Torres" });
-        return { summary: "Escenario C (Familia Torres): pago anticipado registrado (+$90 cobrados) y +50 puntos asignados." };
-      });
-      if (res && res.summary) notify(res.summary);
+    async function loadStudents() {
+      const rows = await (await fetch("/api/students")).json();
+      document.getElementById("students-tbody").innerHTML = rows.map(s => `
+        <tr>
+          <td class="py-2">${s.code}</td>
+          <td class="font-medium text-white">${s.full_name}</td>
+          <td>${s.course_name || "-"}</td>
+          <td>${s.guardian_name || "-"}</td>
+          <td>$${Number(s.total_balance || 0).toFixed(2)}</td>
+          <td>${s.absences_count || 0}</td>
+          <td><span class="px-2 py-0.5 rounded text-[10px] font-bold ${s.risk_level === 'ROJO' ? 'bg-rose-500/20 text-rose-300' : (s.risk_level === 'AMARILLO' ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500/20 text-emerald-300')}">${s.risk_level} (${s.risk_score})</span></td>
+          <td><button onclick="evalRisk(${s.id})" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-emerald-300">Evaluar</button></td>
+        </tr>
+      `).join("");
     }
 
-    async function triggerReset() {
-      await callApiOrLocal("/api/demo/reset", {}, () => {
-        db = seedState();
-        return { summary: "Estado inicial del Modo Demo restaurado." };
-      });
-      notify("Estado inicial de demostración restaurado.");
+    async function evalRisk(studentId) {
+      await fetch("/api/risk/evaluate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ student_id: studentId }) });
+      await loadStudents();
+      await loadDashboard();
     }
 
-    async function runCobranza() {
-      const res = await callApiOrLocal("/api/collections/run", { reference_date: "2026-11-28" }, () => {
-        const id = `EVT-COB-${Date.now().toString().slice(-4)}`;
-        db.events.unshift({ event_id: id, workflow_name: "01_cobranza_preventiva", status: "DISPATCHED", detail: "Cobranza ejecutada con deduplicación activa" });
-        return { summary: "Cobranza ejecutada y registrada en la cola de eventos." };
-      });
-      if (res && res.summary) notify(res.summary);
+    async function loadGuardians() {
+      const rows = await (await fetch("/api/guardians")).json();
+      document.getElementById("guardians-tbody").innerHTML = rows.map(g => `
+        <tr>
+          <td class="py-2">${g.code}</td>
+          <td class="font-medium text-white">${g.full_name}</td>
+          <td>${g.email}</td>
+          <td>${Math.round((g.response_rate || 0) * 100)}%</td>
+          <td class="font-bold text-emerald-300">${g.points}</td>
+          <td>${g.tier}</td>
+        </tr>
+      `).join("");
     }
 
-    async function simFallo() {
-      const res = await callApiOrLocal("/api/events/simulate-failure", {}, () => {
-        const id = `EVT-FAIL-${Date.now().toString().slice(-4)}`;
-        db.events.unshift({ event_id: id, workflow_name: "01_cobranza_preventiva", status: "FAILED", detail: "Fallo simulado para probar recuperación" });
-        return { summary: `Fallo simulado (${id}). Pulsa 'Recuperar Eventos' para reencolar.` };
-      });
-      if (res && res.summary) notify(res.summary);
+    async function loadInvoices() {
+      const rows = await (await fetch("/api/invoices")).json();
+      document.getElementById("invoices-tbody").innerHTML = rows.map(inv => `
+        <tr>
+          <td class="py-2">${inv.code}</td>
+          <td class="font-medium text-white">${inv.student_name}</td>
+          <td>${inv.billing_month}</td>
+          <td>$${Number(inv.amount).toFixed(2)}</td>
+          <td>$${Number(inv.balance).toFixed(2)}</td>
+          <td>${inv.due_date}</td>
+          <td>${inv.status}</td>
+          <td>${inv.balance > 0 ? `<button onclick="payInvoice(${inv.id}, ${inv.balance})" class="px-2 py-1 rounded bg-emerald-600 text-slate-950 font-semibold">Cobrar</button>` : '✓'}</td>
+        </tr>
+      `).join("");
     }
 
-    async function recEventos() {
-      const res = await callApiOrLocal("/api/events/recover", {}, () => {
-        let count = 0;
-        db.events = (db.events || []).map(ev => {
-          if (ev.status === "FAILED") {
-            count++;
-            return { ...ev, status: "RECOVERED", detail: "Recuperado sin pérdida de datos" };
-          }
-          return ev;
-        });
-        return { summary: `Eventos recuperados: ${count}` };
-      });
-      if (res && res.summary) notify(res.summary);
+    async function payInvoice(id, amt) {
+      await fetch("/api/payments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ invoice_id: id, amount: amt, on_time: true }) });
+      await loadInvoices();
+      await loadDashboard();
     }
 
-    async function evalRiesgo(studentId) {
-      const res = await callApiOrLocal("/api/risk/evaluate", { student_id: studentId, add_absences: 1 }, () => {
-        const id = `EVT-RSK-${Date.now().toString().slice(-4)}`;
-        db.events.unshift({ event_id: id, workflow_name: "02_detector_riesgo", status: "DISPATCHED", detail: "Índice de riesgo recalculado" });
-        return { summary: "Índice de riesgo recalculado y registrado en eventos." };
-      });
-      if (res && res.summary) notify(res.summary);
+    async function runCollections() {
+      await fetch("/api/collections/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) });
+      await loadCollections();
+      await loadDashboard();
     }
 
-    async function genLiquidez() {
-      const res = await callApiOrLocal("/api/reports/liquidity", {}, () => {
-        const id = `EVT-LIQ-${Date.now().toString().slice(-4)}`;
-        db.events.unshift({ event_id: id, workflow_name: "04_reporte_liquidez", status: "DISPATCHED", detail: `Cobrado $${db.kpis.collected_income} / Proyectado $${db.kpis.projected_income}` });
-        return { summary: `Reporte de liquidez generado: $${db.kpis.collected_income} cobrados de $${db.kpis.projected_income}.` };
-      });
-      if (res && res.summary) notify(res.summary);
+    async function loadCollections() {
+      const rows = await (await fetch("/api/notifications")).json();
+      document.getElementById("notifications-list").innerHTML = rows.map(n => `
+        <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex justify-between items-center">
+          <div>
+            <p class="text-xs font-semibold text-emerald-300">${n.subject}</p>
+            <p class="text-[11px] text-slate-300">${n.message}</p>
+          </div>
+          <span class="text-[11px] text-slate-400">${n.recipient}</span>
+        </div>
+      `).join("");
     }
 
-    fetchDashboard();
+    async function loadAlerts() {
+      const rows = await (await fetch("/api/alerts")).json();
+      document.getElementById("alerts-list").innerHTML = rows.map(a => `
+        <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+          <div class="flex justify-between"><span class="text-xs font-bold text-white">${a.title}</span><span class="text-xs text-rose-300">${a.severity}</span></div>
+          <p class="text-[11px] text-slate-400 mt-1">${a.reason} · Responsable: ${a.owner}</p>
+        </div>
+      `).join("");
+    }
+
+    async function loadTasks() {
+      const rows = await (await fetch("/api/tasks")).json();
+      document.getElementById("tasks-list").innerHTML = rows.map(t => `
+        <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex justify-between items-center">
+          <div>
+            <p class="text-xs font-semibold text-white">${t.title}</p>
+            <p class="text-[11px] text-slate-400">Asignado: ${t.assignee} · Prioridad: ${t.priority} · Estado: ${t.status}</p>
+          </div>
+          ${t.status === 'ABIERTA' ? `<button onclick="resolveTask(${t.id})" class="px-2.5 py-1 rounded bg-emerald-500 text-slate-950 text-xs font-semibold">Resolver</button>` : '<span class="text-xs text-emerald-400">RESUELTA</span>'}
+        </div>
+      `).join("");
+    }
+
+    async function resolveTask(id) {
+      await fetch(`/api/tasks/${id}/resolve`, { method: "POST" });
+      await loadTasks();
+      await loadDashboard();
+    }
+
+    async function awardBonusPoints() {
+      await fetch("/api/incentives", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ guardian_id: 3, points_delta: 50, reason: "Pago anticipado puntual [DEMO]" }) });
+      await loadIncentives();
+      await loadDashboard();
+    }
+
+    async function loadIncentives() {
+      const rows = await (await fetch("/api/incentives")).json();
+      document.getElementById("incentives-list").innerHTML = rows.map(i => `
+        <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex justify-between">
+          <div>
+            <p class="text-xs font-semibold text-white">${i.guardian_name} <span class="text-emerald-400">(+${i.points_delta} pts)</span></p>
+            <p class="text-[11px] text-slate-400">${i.reason}</p>
+          </div>
+          <span class="text-xs text-blue-300">${i.tier || 'Activo'}</span>
+        </div>
+      `).join("");
+    }
+
+    async function generateLiquidityReport() {
+      const r = await (await fetch("/api/reports/liquidity", { method: "POST" })).json();
+      document.getElementById("liquidity-report-box").innerHTML = `
+        Proyectado: <strong>$${Number(r.projected_income).toFixed(2)}</strong> ·
+        Cobrado: <strong class="text-emerald-400">$${Number(r.collected_income).toFixed(2)}</strong> ·
+        Vencido: <strong class="text-rose-400">$${Number(r.overdue_portfolio).toFixed(2)}</strong> ·
+        Recuperación: <strong class="text-blue-400">${r.recovery_rate}%</strong>
+      `;
+    }
+
+    function calcSavings() {
+      const cases = Number(document.getElementById("sim-cases").value || 0);
+      const man = Number(document.getElementById("sim-manual").value || 0);
+      const auto = Number(document.getElementById("sim-auto").value || 0);
+      const rate = Number(document.getElementById("sim-rate").value || 0);
+      const savedMin = Math.max(0, (man - auto) * cases);
+      const hours = savedMin / 60;
+      const money = hours * rate;
+      document.getElementById("sim-output").textContent =
+        `Ahorro estimado: ${savedMin} min (${hours.toFixed(2)} h/mes) · $${money.toFixed(2)} USD/mes (supuesto editable de demo).`;
+    }
+
+    async function loadEvents() {
+      const rows = await (await fetch("/api/events/pending")).json();
+      document.getElementById("events-list").innerHTML = rows.map(e => `
+        <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 flex justify-between">
+          <span><strong>${e.event_type}</strong> — ${e.payload_json}</span>
+          <span class="text-emerald-300">${e.status}</span>
+        </div>
+      `).join("");
+    }
+
+    async function recoverEvents() {
+      await fetch("/api/events/recover", { method: "POST" });
+      await loadEvents();
+    }
+
+    loadDashboard();
   </script>
 </body>
 </html>

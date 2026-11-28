@@ -1,268 +1,294 @@
-import os
-import sqlite3
-from datetime import datetime
+import os, sqlite3, random
+from datetime import datetime, timedelta
 
-DB_PATH = os.environ.get("DATABASE_PATH", os.path.join(os.path.dirname(__file__), "..", "database", "eduflujo360.db"))
-SCHEMA_PATH = os.path.join(os.path.dirname(__file__), "..", "database", "schema.sql")
+DB_PATH = os.environ.get("EDUFLUJO_DB", os.path.join("database", "eduflujo360.db"))
 
-
-def seed_database(db_path=DB_PATH, reset=True):
-    os.makedirs(os.path.dirname(db_path), exist_ok=True)
-    if reset and os.path.exists(db_path):
+def seed_database(db_path=DB_PATH):
+    os.makedirs(os.path.dirname(os.path.abspath(db_path)), exist_ok=True)
+    if os.path.exists(db_path):
         os.remove(db_path)
 
     conn = sqlite3.connect(db_path)
     cur = conn.cursor()
-    with open(SCHEMA_PATH, "r", encoding="utf-8") as f:
-        cur.executescript(f.read())
 
-    now = datetime(2026, 11, 28, 12, 0, 0).strftime("%Y-%m-%d %H:%M:%S")
+    cur.executescript("""
+    CREATE TABLE courses (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        code TEXT UNIQUE NOT NULL,
+        name TEXT NOT NULL,
+        monthly_fee REAL NOT NULL,
+        level TEXT NOT NULL
+    );
+    CREATE TABLE guardians (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        code TEXT UNIQUE NOT NULL,
+        full_name TEXT NOT NULL,
+        national_id TEXT NOT NULL,
+        email TEXT NOT NULL,
+        phone TEXT NOT NULL,
+        response_rate REAL NOT NULL DEFAULT 0.85,
+        points INTEGER NOT NULL DEFAULT 100,
+        tier TEXT NOT NULL DEFAULT 'Estándar'
+    );
+    CREATE TABLE students (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        code TEXT UNIQUE NOT NULL,
+        full_name TEXT NOT NULL,
+        national_id TEXT NOT NULL,
+        course_id INTEGER NOT NULL,
+        guardian_id INTEGER NOT NULL,
+        risk_score INTEGER NOT NULL DEFAULT 15,
+        risk_level TEXT NOT NULL DEFAULT 'VERDE',
+        risk_factors TEXT NOT NULL DEFAULT 'Sin señales críticas',
+        FOREIGN KEY (course_id) REFERENCES courses(id),
+        FOREIGN KEY (guardian_id) REFERENCES guardians(id)
+    );
+    CREATE TABLE invoices (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        code TEXT UNIQUE NOT NULL,
+        student_id INTEGER NOT NULL,
+        billing_month TEXT NOT NULL,
+        concept TEXT NOT NULL,
+        amount REAL NOT NULL,
+        paid_amount REAL NOT NULL DEFAULT 0,
+        balance REAL NOT NULL,
+        due_date TEXT NOT NULL,
+        status TEXT NOT NULL,
+        FOREIGN KEY (student_id) REFERENCES students(id)
+    );
+    CREATE TABLE payments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        receipt_code TEXT UNIQUE NOT NULL,
+        invoice_id INTEGER NOT NULL,
+        amount REAL NOT NULL,
+        payment_method TEXT NOT NULL,
+        paid_at TEXT NOT NULL,
+        on_time INTEGER NOT NULL DEFAULT 1,
+        FOREIGN KEY (invoice_id) REFERENCES invoices(id)
+    );
+    CREATE TABLE attendance (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id INTEGER NOT NULL,
+        date TEXT NOT NULL,
+        status TEXT NOT NULL,
+        reason TEXT DEFAULT '',
+        FOREIGN KEY (student_id) REFERENCES students(id)
+    );
+    CREATE TABLE alerts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id INTEGER NOT NULL,
+        severity TEXT NOT NULL,
+        title TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        portfolio_value REAL NOT NULL DEFAULT 0,
+        recommended_action TEXT NOT NULL,
+        owner TEXT NOT NULL DEFAULT 'Colecturía',
+        due_date TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'ABIERTA',
+        created_at TEXT NOT NULL
+    );
+    CREATE TABLE tasks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        assignee TEXT NOT NULL,
+        priority TEXT NOT NULL DEFAULT 'MEDIA',
+        student_id INTEGER,
+        due_date TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'ABIERTA',
+        created_at TEXT NOT NULL
+    );
+    CREATE TABLE notifications (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        channel TEXT NOT NULL DEFAULT 'GMAIL_INTERNO',
+        recipient TEXT NOT NULL,
+        subject TEXT NOT NULL,
+        message TEXT NOT NULL,
+        dedup_key TEXT UNIQUE,
+        status TEXT NOT NULL DEFAULT 'ENVIADO',
+        created_at TEXT NOT NULL
+    );
+    CREATE TABLE incentives (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        guardian_id INTEGER NOT NULL,
+        points_delta INTEGER NOT NULL,
+        reason TEXT NOT NULL,
+        approval_status TEXT NOT NULL DEFAULT 'APROBADO',
+        created_at TEXT NOT NULL
+    );
+    CREATE TABLE system_rules (
+        rule_key TEXT PRIMARY KEY,
+        rule_value TEXT NOT NULL,
+        description TEXT NOT NULL
+    );
+    CREATE TABLE audit_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        action TEXT NOT NULL,
+        entity TEXT NOT NULL,
+        detail TEXT NOT NULL,
+        created_at TEXT NOT NULL
+    );
+    CREATE TABLE n8n_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        event_type TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'SENT',
+        attempts INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL
+    );
+    """)
 
-    courses = [
-        ("1EGB", "1.o Basico", 80.0),
-        ("2EGB", "2.o Basico", 80.0),
-        ("3EGB", "3.o Basico", 85.0),
-        ("4EGB", "4.o Basico", 85.0),
-        ("5EGB", "5.o Basico", 90.0),
-        ("6EGB", "6.o Basico", 90.0),
-        ("7EGB", "7.o Basico", 95.0),
-        ("8EGB", "8.o Basico", 95.0),
-        ("9EGB", "9.o Basico", 100.0),
-        ("10EGB", "10.o Basico", 100.0),
+    courses_data = [
+        ("CUR-01", "8vo EGB A", 120.0, "Básica Superior"),
+        ("CUR-02", "8vo EGB B", 120.0, "Básica Superior"),
+        ("CUR-03", "9no EGB A", 130.0, "Básica Superior"),
+        ("CUR-04", "9no EGB B", 130.0, "Básica Superior"),
+        ("CUR-05", "10mo EGB A", 140.0, "Básica Superior"),
+        ("CUR-06", "10mo EGB B", 140.0, "Básica Superior"),
+        ("CUR-07", "1ro BGU Ciencias", 160.0, "Bachillerato"),
+        ("CUR-08", "1ro BGU Informática", 160.0, "Bachillerato"),
+        ("CUR-09", "2do BGU Ciencias", 170.0, "Bachillerato"),
+        ("CUR-10", "3ro BGU General", 180.0, "Bachillerato"),
     ]
-    cur.executemany("INSERT INTO courses (code, name, monthly_fee) VALUES (?, ?, ?)", courses)
+    cur.executemany("INSERT INTO courses (code, name, monthly_fee, level) VALUES (?, ?, ?, ?)", courses_data)
 
-    last_names = [
-        "Perez", "Gomez", "Torres", "Mendoza", "Reyes", "Vargas", "Castro", "Rojas",
-        "Morales", "Ortiz", "Silva", "Nunez", "Vega", "Herrera", "Flores", "Ramos",
-        "Guerrero", "Medina", "Aguilar", "Delgado", "Paredes", "Cevallos", "Zambrano", "Salazar"
+    now_str = "2026-11-28 09:00:00"
+    special_guardians = [
+        ("REP-001", "Carlos Pérez Mendoza", "1712345671", "carlos.perez.demo@gmail.com", "0991112201", 0.75, 110, "Estándar"),
+        ("REP-002", "Lucía Gómez Andrade", "1712345672", "lucia.gomez.demo@gmail.com", "0991112202", 0.25, 60, "En Observación"),
+        ("REP-003", "Sofía Torres Viteri", "1712345673", "sofia.torres.demo@gmail.com", "0991112203", 0.98, 150, "Aliado Puntual"),
     ]
-    first_names = [
-        "Andres", "Valentina", "Mateo", "Camila", "Sofia", "Lucas", "Isabella", "Gabriel",
-        "Emilia", "Sebastian", "Martina", "Diego", "Lucia", "Samuel", "Mia", "Joaquin"
-    ]
+    for idx, g in enumerate(special_guardians, start=1):
+        cur.execute("INSERT INTO guardians (code, full_name, national_id, email, phone, response_rate, points, tier) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", g)
 
-    guardians = [
-        ("REP-001", "Familia Perez (Carlos Perez)", "Padre/Madre", "+593 99 100 0001", "perez.demo@eduflujo.local", 75),
-        ("REP-002", "Familia Gomez (Diana Gomez)", "Madre", "+593 99 100 0002", "gomez.demo@eduflujo.local", 35),
-        ("REP-003", "Familia Torres (Luis Torres)", "Padre", "+593 99 100 0003", "torres.demo@eduflujo.local", 98),
-    ]
+    first_names = ["Mateo", "Valentina", "Sebastián", "Camila", "Diego", "Isabella", "Andrés", "Martina", "Lucas", "Emilia", "Joaquín", "Antonella", "Nicolás", "Renata", "Tomás"]
+    last_names = ["Alvarado", "Benítez", "Castro", "Delgado", "Espinoza", "Flores", "Guerrero", "Herrera", "Jaramillo", "Lozano", "Mendoza", "Navarro", "Ortega", "Paredes", "Quintero"]
 
     for i in range(4, 121):
         code = f"REP-{i:03d}"
-        fn = first_names[i % len(first_names)]
-        ln = last_names[(i * 3) % len(last_names)]
-        resp = 95 if i <= 25 else (45 if i <= 35 else 82)
-        guardians.append((code, f"{fn} {ln}", "Representante Legal", f"+593 99 {100 + (i % 89):03d} {1000 + i:04d}", f"rep{i}@eduflujo.local", resp))
+        fname = f"{random.choice(first_names)} {random.choice(last_names)} [DEMO]"
+        nid = f"17{20000000 + i}"
+        email = f"familia{i}.demo@gmail.com"
+        phone = f"098{1000000 + i}"
+        resp = round(random.uniform(0.35, 0.99), 2)
+        pts = random.choice([80, 120, 150, 180, 210])
+        tier = "Platino" if pts >= 200 else ("Aliado Puntual" if pts >= 150 else "Estándar")
+        cur.execute("INSERT INTO guardians (code, full_name, national_id, email, phone, response_rate, points, tier) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (code, fname, nid, email, phone, resp, pts, tier))
 
-    cur.executemany(
-        "INSERT INTO guardians (code, full_name, relationship, phone, email, response_rate) VALUES (?, ?, ?, ?, ?, ?)",
-        guardians
-    )
-
-    students = [
-        ("EST-001", "Mateo Perez", 2, 1, 58, "AMARILLO", "2 mensualidades vencidas ($160) + 1 proxima a vencer", 60, 1, "Base"),
-        ("EST-002", "Sofia Gomez", 4, 2, 86, "ROJO", "2 mensualidades vencidas + 5 ausencias + baja respuesta", 20, 0, "Base"),
-        ("EST-003", "Lucas Torres", 6, 3, 5, "VERDE", "Pagos puntuales consecutivos", 150, 3, "Impulso Plata"),
+    special_students = [
+        ("EST-001", "Mateo Pérez [DEMO]", "1750000001", 1, 1, 52, "AMARILLO", "2 mensualidades vencidas ($160) + 1 próxima a vencer"),
+        ("EST-002", "Valeria Gómez [DEMO]", "1750000002", 3, 2, 78, "AMARILLO", "2 mensualidades vencidas + 5 ausencias + baja respuesta"),
+        ("EST-003", "Gabriel Torres [DEMO]", "1750000003", 7, 3, 5, "VERDE", "Historial puntual continuo"),
     ]
+    for s in special_students:
+        cur.execute("INSERT INTO students (code, full_name, national_id, course_id, guardian_id, risk_score, risk_level, risk_factors) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", s)
 
-    for s in range(4, 151):
-        code = f"EST-{s:03d}"
-        fn = first_names[(s * 5) % len(first_names)]
-        ln = last_names[(s * 7) % len(last_names)]
-        course_id = ((s - 1) % 10) + 1
-        guardian_id = ((s - 1) % 120) + 1
-
-        if s <= 18:
-            risk_score = 72 if s <= 8 else 64
-            risk_level = "ROJO"
-            risk_factors = "Atraso en pensiones y ausencias acumuladas"
-            points = 40
-            consec = 0
-            tier = "Base"
-        elif s <= 43:
-            risk_score = 42
-            risk_level = "AMARILLO"
-            risk_factors = "Saldo pendiente o respuesta parcial"
-            points = 80
-            consec = 1
-            tier = "Base"
+    for s_idx in range(4, 151):
+        code = f"EST-{s_idx:03d}"
+        sname = f"{random.choice(first_names)} {random.choice(last_names)} [DEMO]"
+        nid = f"17{50000000 + s_idx}"
+        course_id = ((s_idx - 1) % 10) + 1
+        guardian_id = ((s_idx - 1) % 120) + 1
+        if s_idx <= 12:
+            r_score, r_level, r_fac = random.randint(82, 95), "ROJO", "Mora acumulada + inasistencias recurrentes"
+        elif s_idx <= 30:
+            r_score, r_level, r_fac = random.randint(45, 68), "AMARILLO", "Seguimiento preventivo de cuota o asistencia"
         else:
-            risk_score = 12
-            risk_level = "VERDE"
-            risk_factors = "Al dia en pensiones y asistencia estable"
-            points = 150 if s <= 65 else 100
-            consec = 3 if s <= 65 else 2
-            tier = "Impulso Plata" if s <= 65 else "Base"
+            r_score, r_level, r_fac = random.randint(5, 25), "VERDE", "Cumplimiento regular"
+        cur.execute("INSERT INTO students (code, full_name, national_id, course_id, guardian_id, risk_score, risk_level, risk_factors) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (code, sname, nid, course_id, guardian_id, r_score, r_level, r_fac))
 
-        students.append((code, f"{fn} {ln}", course_id, guardian_id, risk_score, risk_level, risk_factors, points, consec, tier))
-
-    cur.executemany(
-        "INSERT INTO students (code, full_name, course_id, guardian_id, risk_score, risk_level, risk_factors, points, consecutive_on_time, recognition_tier) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        students
-    )
-
-    course_fees = {i + 1: c[2] for i, c in enumerate(courses)}
-    cur.execute("SELECT id, code, course_id FROM students")
-    all_students = cur.fetchall()
-
-    invoices = []
-    payments = []
-    inv_counter = 1
-    pay_counter = 1
-
-    months = [
-        ("2026-09", "2026-09-05"),
-        ("2026-10", "2026-10-05"),
-        ("2026-11", "2026-12-01"),
+    # Facturas especiales Familia Pérez (student_id=1): dos vencidas de $80 ($160) + una próxima a vencer de $80
+    perez_invoices = [
+        ("PEN-0001", 1, "2026-09", "Pensión Septiembre [DEMO]", 80.0, 0.0, 80.0, "2026-09-10", "VENCIDO"),
+        ("PEN-0002", 1, "2026-10", "Pensión Octubre [DEMO]", 80.0, 0.0, 80.0, "2026-10-10", "VENCIDO"),
+        ("PEN-0003", 1, "2026-11", "Pensión Noviembre [DEMO]", 80.0, 0.0, 80.0, "2026-12-02", "PENDIENTE"),
     ]
+    for inv in perez_invoices:
+        cur.execute("INSERT INTO invoices (code, student_id, billing_month, concept, amount, paid_amount, balance, due_date, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", inv)
 
-    for sid, scode, cid in all_students:
-        fee = course_fees[cid]
-        if scode == "EST-001":
-            rows = [
-                (f"PEN-{inv_counter:04d}", sid, "2026-09", "2026-09-05", 80.0, 0.0, "VENCIDO"),
-                (f"PEN-{inv_counter+1:04d}", sid, "2026-10", "2026-10-05", 80.0, 0.0, "VENCIDO"),
-                (f"PEN-{inv_counter+2:04d}", sid, "2026-11", "2026-12-01", 80.0, 0.0, "PENDIENTE"),
-            ]
-            invoices.extend(rows)
-            inv_counter += 3
-            continue
+    # Facturas especiales Familia Gómez (student_id=2): dos vencidas
+    gomez_invoices = [
+        ("PEN-0004", 2, "2026-09", "Pensión Septiembre [DEMO]", 130.0, 0.0, 130.0, "2026-09-10", "VENCIDO"),
+        ("PEN-0005", 2, "2026-10", "Pensión Octubre [DEMO]", 130.0, 0.0, 130.0, "2026-10-10", "VENCIDO"),
+        ("PEN-0006", 2, "2026-11", "Pensión Noviembre [DEMO]", 130.0, 130.0, 0.0, "2026-11-10", "PAGADO"),
+    ]
+    for inv in gomez_invoices:
+        cur.execute("INSERT INTO invoices (code, student_id, billing_month, concept, amount, paid_amount, balance, due_date, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", inv)
 
-        if scode == "EST-002":
-            rows = [
-                (f"PEN-{inv_counter:04d}", sid, "2026-09", "2026-09-05", 85.0, 0.0, "VENCIDO"),
-                (f"PEN-{inv_counter+1:04d}", sid, "2026-10", "2026-10-05", 85.0, 0.0, "VENCIDO"),
-                (f"PEN-{inv_counter+2:04d}", sid, "2026-11", "2026-12-01", 85.0, 0.0, "PENDIENTE"),
-            ]
-            invoices.extend(rows)
-            inv_counter += 3
-            continue
+    # Facturas especiales Familia Torres (student_id=3)
+    torres_invoices = [
+        ("PEN-0007", 3, "2026-09", "Pensión Septiembre [DEMO]", 160.0, 160.0, 0.0, "2026-09-10", "PAGADO"),
+        ("PEN-0008", 3, "2026-10", "Pensión Octubre [DEMO]", 160.0, 160.0, 0.0, "2026-10-10", "PAGADO"),
+        ("PEN-0009", 3, "2026-11", "Pensión Noviembre [DEMO]", 160.0, 0.0, 160.0, "2026-12-05", "PENDIENTE"),
+    ]
+    for inv in torres_invoices:
+        cur.execute("INSERT INTO invoices (code, student_id, billing_month, concept, amount, paid_amount, balance, due_date, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", inv)
 
-        if scode == "EST-003":
-            rows = [
-                (f"PEN-{inv_counter:04d}", sid, "2026-09", "2026-09-05", 90.0, 90.0, "PAGADO"),
-                (f"PEN-{inv_counter+1:04d}", sid, "2026-10", "2026-10-05", 90.0, 90.0, "PAGADO"),
-                (f"PEN-{inv_counter+2:04d}", sid, "2026-11", "2026-12-01", 90.0, 0.0, "PENDIENTE"),
-            ]
-            invoices.extend(rows)
-            payments.append((f"REC-{pay_counter:04d}", inv_counter, 90.0, "Transferencia", f"REF-T-{pay_counter:04d}", "2026-09-03", 1))
-            pay_counter += 1
-            payments.append((f"REC-{pay_counter:04d}", inv_counter + 1, 90.0, "Transferencia", f"REF-T-{pay_counter:04d}", "2026-10-02", 1))
-            pay_counter += 1
-            inv_counter += 3
-            continue
-
-        for idx, (m_label, due) in enumerate(months):
-            icode = f"PEN-{inv_counter:04d}"
+    inv_counter = 10
+    rec_counter = 1
+    for st_id in range(4, 151):
+        fee = 120.0 + (((st_id - 1) % 10) * 8.0)
+        for m_idx, month in enumerate(["2026-09", "2026-10", "2026-11"]):
+            code = f"PEN-{inv_counter:04d}"
             inv_counter += 1
-            if sid <= 22 and idx < 2:
-                invoices.append((icode, sid, m_label, due, fee, 0.0, "VENCIDO"))
-            elif sid <= 35 and idx == 1:
-                half = round(fee * 0.5, 2)
-                invoices.append((icode, sid, m_label, due, fee, half, "PARCIAL"))
-                payments.append((f"REC-{pay_counter:04d}", inv_counter - 1, half, "Efectivo", f"REF-P-{pay_counter:04d}", "2026-10-08", 0))
-                pay_counter += 1
-            elif idx < 2:
-                invoices.append((icode, sid, m_label, due, fee, fee, "PAGADO"))
-                payments.append((f"REC-{pay_counter:04d}", inv_counter - 1, fee, "Transferencia", f"REF-P-{pay_counter:04d}", f"{m_label}-03", 1))
-                pay_counter += 1
+            due = f"{month}-10"
+            if st_id <= 18 and m_idx < 2:
+                status = "VENCIDO"
+                paid = 0.0
+                bal = fee
+            elif st_id <= 30 and m_idx == 2:
+                status = "PARCIAL"
+                paid = round(fee * 0.4, 2)
+                bal = round(fee - paid, 2)
             else:
-                if sid % 3 == 0:
-                    invoices.append((icode, sid, m_label, due, fee, fee, "PAGADO"))
-                    payments.append((f"REC-{pay_counter:04d}", inv_counter - 1, fee, "Tarjeta", f"REF-P-{pay_counter:04d}", "2026-11-20", 1))
-                    pay_counter += 1
-                else:
-                    invoices.append((icode, sid, m_label, due, fee, 0.0, "PENDIENTE"))
+                status = "PAGADO"
+                paid = fee
+                bal = 0.0
+            cur.execute("INSERT INTO invoices (code, student_id, billing_month, concept, amount, paid_amount, balance, due_date, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (code, st_id, month, f"Pensión {month} [DEMO]", fee, paid, bal, due, status))
+            if paid > 0:
+                cur.execute("INSERT INTO payments (receipt_code, invoice_id, amount, payment_method, paid_at, on_time) VALUES (?, ?, ?, ?, ?, ?)",
+                            (f"REC-{rec_counter:04d}", cur.lastrowid, paid, "Transferencia", f"{month}-05", 1))
+                rec_counter += 1
 
-    cur.executemany(
-        "INSERT INTO invoices (code, student_id, month_label, due_date, amount, paid_amount, status) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        invoices
-    )
-    cur.executemany(
-        "INSERT INTO payments (receipt_code, invoice_id, amount, payment_method, reference_number, paid_at, on_time) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        payments
-    )
-
-    attendance_rows = []
+    # 5 ausencias para Familia Gómez (student_id=2)
     for d in range(1, 6):
-        attendance_rows.append((2, f"2026-11-{d:02d}", "AUSENTE", "Inasistencia registrada en control diario"))
-    for sid, scode, _ in all_students:
-        if sid == 2:
-            continue
-        if sid <= 12:
-            for d in range(1, 5):
-                attendance_rows.append((sid, f"2026-11-{d:02d}", "AUSENTE", "Ausencia recurrente"))
-        else:
-            attendance_rows.append((sid, "2026-11-02", "PRESENTE", "Asistencia regular"))
+        cur.execute("INSERT INTO attendance (student_id, date, status, reason) VALUES (?, ?, ?, ?)",
+                    (2, f"2026-11-0{d}", "AUSENTE", "Inasistencia sin justificación [DEMO]"))
 
-    cur.executemany(
-        "INSERT INTO attendance (student_id, date, status, notes) VALUES (?, ?, ?, ?)",
-        attendance_rows
-    )
+    for st_id in range(1, 151):
+        abs_target = 5 if st_id == 2 else (4 if st_id <= 12 else 1)
+        for k in range(10):
+            st_att = "AUSENTE" if k < abs_target else "PRESENTE"
+            cur.execute("INSERT INTO attendance (student_id, date, status, reason) VALUES (?, ?, ?, ?)",
+                        (st_id, f"2026-11-{10 + k:02d}", st_att, "DEMO"))
 
-    alerts_rows = [
-        (2, "ROJO", "2 mensualidades vencidas + 5 ausencias + baja respuesta de representante", 170.0, "Asignar seguimiento DECE y contacto directo en 24h", "Equipo DECE", "2026-11-29", "ABIERTA", now),
-        (1, "AMARILLO", "2 mensualidades vencidas ($160) y 1 cuota proxima a vencer", 160.0, "Enviar recordatorio preventivo y acordar plan de pago", "Colecturia", "2026-11-30", "ABIERTA", now),
-        (4, "ROJO", "Cartera vencida acumulada e inasistencias repetidas", 160.0, "Priorizar llamada de coordinacion academica y financiera", "Coordinacion", "2026-11-29", "ABIERTA", now),
-    ]
-    cur.executemany(
-        "INSERT INTO alerts (student_id, severity, reason, portfolio_value, recommended_action, responsible, due_date, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        alerts_rows
-    )
+    cur.execute("INSERT INTO alerts (student_id, severity, title, reason, portfolio_value, recommended_action, owner, due_date, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (2, "ALTO", "Riesgo inicial en Valeria Gómez [DEMO]", "2 cuotas vencidas + inasistencias", 260.0, "Contactar representante y coordinar DECE", "DECE", "2026-12-01", "ABIERTA", now_str))
 
-    tasks_rows = [
-        (2, "Seguimiento DECE - Sofia Gomez (riesgo alto y 5 ausencias)", "ALTA", "Equipo DECE", "2026-11-29", "PENDIENTE", now),
-        (1, "Gestion preventiva de cartera - Mateo Perez ($160 vencidos)", "ALTA", "Colecturia", "2026-11-30", "PENDIENTE", now),
-        (5, "Verificar conciliacion de abonos parciales de octubre", "MEDIA", "Contabilidad", "2026-12-01", "PENDIENTE", now),
-    ]
-    cur.executemany(
-        "INSERT INTO tasks (student_id, title, priority, responsible, due_date, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        tasks_rows
-    )
+    cur.execute("INSERT INTO tasks (title, assignee, priority, student_id, due_date, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                ("Conciliar cartera inicial DEMO", "Colecturía", "MEDIA", 1, "2026-12-03", "ABIERTA", now_str))
 
-    cur.executemany(
-        "INSERT INTO notifications (dedup_key, guardian_name, student_name, rule_triggered, balance_amount, message, channel, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        [
-            ("SEED-NOTIF-001", "Familia Perez (Carlos Perez)", "Mateo Perez", "PREVENTIVO_3D", 160.0, "Recordatorio preventivo EDUFLUJO 360: saldo vencido $160.00 y cuota proxima por vencer.", "BANDEJA_INTERNA", now),
-            ("SEED-NOTIF-002", "Familia Gomez (Diana Gomez)", "Sofia Gomez", "RIESGO_ALTO_DECE", 170.0, "Alerta de seguimiento EDUFLUJO 360 para Sofia Gomez: se requiere contacto preventivo.", "BANDEJA_INTERNA", now),
-        ]
-    )
+    cur.execute("INSERT INTO notifications (channel, recipient, subject, message, dedup_key, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                ("GMAIL_INTERNO", "familia10.demo@gmail.com", "Recordatorio preventivo [DEMO]", "Recordatorio inicial simulado", "INIT-DEDUP-1", "ENVIADO", now_str))
 
-    cur.executemany(
-        "INSERT INTO incentives (student_id, guardian_name, points_awarded, tier, reason, approval_status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        [
-            (3, "Familia Torres (Luis Torres)", 150, "Impulso Plata", "3 pagos puntuales consecutivos registrados", "APROBADO", now),
-        ]
-    )
-
-    cur.executemany(
-        "INSERT INTO n8n_events (event_id, workflow_name, event_type, payload_json, status, detail, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        [
-            ("EVT-SEED-001", "01_cobranza_preventiva", "COLLECTIONS_CHECK", "{}", "DISPATCHED", "Sincronizado con base local SQLite", now),
-            ("EVT-SEED-002", "02_detector_riesgo", "RISK_EVALUATION", "{}", "DISPATCHED", "Alerta ROJO registrada y asignada a DECE", now),
-        ]
-    )
-
-    cur.executemany(
-        "INSERT INTO audit_logs (action, entity, detail, created_at) VALUES (?, ?, ?, ?)",
-        [
-            ("SEED_INIT", "DATABASE", "Base simulada inicializada con 150 estudiantes, 120 representantes y 10 cursos", now),
-        ]
-    )
+    cur.execute("INSERT INTO incentives (guardian_id, points_delta, reason, approval_status, created_at) VALUES (?, ?, ?, ?, ?)",
+                (3, 150, "Saldo inicial historial puntual [DEMO]", "APROBADO", now_str))
 
     rules = [
-        ("REMINDER_DAYS_BEFORE", "3", "Dias previos al vencimiento para recordatorio preventivo"),
-        ("ESCALATION_OVERDUE_DAYS", "7", "Dias de mora para tarea administrativa prioritaria"),
-        ("POINTS_ON_TIME", "50", "Puntos otorgados por pago puntual"),
-        ("N8N_WEBHOOK_SECRET", "eduflujo-local-secret-2026", "Secreto local para integracion con n8n"),
+        ("reminder_days_before", "5", "Días de anticipación para recordatorio preventivo"),
+        ("risk_red_threshold", "75", "Puntaje mínimo para clasificar riesgo ROJO"),
+        ("on_time_points", "50", "Puntos otorgados por pago anticipado o puntual"),
     ]
-    cur.executemany("INSERT INTO system_rules (key, value, description) VALUES (?, ?, ?)", rules)
+    cur.executemany("INSERT INTO system_rules (rule_key, rule_value, description) VALUES (?, ?, ?)", rules)
+
+    cur.execute("INSERT INTO audit_logs (action, entity, detail, created_at) VALUES (?, ?, ?, ?)",
+                ("SEED_DEMO", "DATABASE", "Base simulada inicializada en modo DEMO", now_str))
 
     conn.commit()
     conn.close()
-
+    print(f"Base DEMO creada en {db_path}")
 
 if __name__ == "__main__":
-    seed_database(reset=True)
-    print("Base de datos EDUFLUJO 360 inicializada correctamente.")
+    seed_database()
