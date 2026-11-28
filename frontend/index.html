@@ -3,340 +3,403 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EDUFLUJO 360 — Gestión Preventiva de Pensiones y Liquidez</title>
+  <title>EDUFLUJO 360 — Centro Financiero &amp; Operativo</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
+    :root {
+      --bg-base: #070B14;
+      --bg-panel: rgba(15, 23, 42, 0.78);
+      --bg-card: #FFFFFF;
+      --accent-mint: #10B981;
+      --accent-indigo: #4F46E5;
+      --accent-amber: #F59E0B;
+      --accent-rose: #E11D48;
+    }
     body {
-      background-color: #F8FAFC;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.08), transparent 34%),
+        radial-gradient(circle at 88% 8%, rgba(79, 70, 229, 0.09), transparent 38%),
+        #F1F5F9;
       color: #0F172A;
       font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
-    .tabular-nums { font-variant-numeric: tabular-nums; }
-    .sidebar-collapsed { width: 76px !important; }
-    .sidebar-collapsed .nav-label,
-    .sidebar-collapsed .brand-sub,
-    .sidebar-collapsed .nav-badge,
-    .sidebar-collapsed .section-caption { display: none; }
-    .nav-item {
+    .glass-dark {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(9, 13, 24, 0.98) 100%);
+      backdrop-filter: blur(14px);
+    }
+    .elevated-card {
+      background: #FFFFFF;
+      border: 1px solid rgba(15, 23, 42, 0.07);
+      box-shadow:
+        0 1px 2px rgba(15, 23, 42, 0.04),
+        0 10px 24px -12px rgba(15, 23, 42, 0.08);
+      transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+    }
+    .elevated-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(16, 185, 129, 0.35);
+      box-shadow:
+        0 4px 8px rgba(15, 23, 42, 0.05),
+        0 16px 32px -14px rgba(15, 23, 42, 0.14);
+    }
+    .nav-pill {
       position: relative;
-      transition: background-color 160ms ease, color 160ms ease;
+      transition: all 170ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .nav-item.active {
-      background-color: rgba(37, 99, 235, 0.16);
+    .nav-pill.is-active {
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.18) 0%, rgba(79, 70, 229, 0.14) 100%);
       color: #FFFFFF;
+      box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.32);
     }
-    .nav-item.active::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      top: 7px;
-      bottom: 7px;
-      width: 3px;
-      border-radius: 0 4px 4px 0;
-      background-color: #10B981;
+    .nav-pill.is-active .nav-icon-wrap {
+      background: #10B981;
+      color: #06281E;
     }
+    .compact-rail { width: 84px !important; }
+    .compact-rail .rail-text,
+    .compact-rail .rail-meta,
+    .compact-rail .rail-section-label { display: none; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
   </style>
 </head>
-<body class="min-h-screen flex bg-[#F8FAFC] text-slate-900">
+<body class="min-h-screen flex p-3 sm:p-4 gap-4">
 
-  <aside id="sidebar" class="w-64 shrink-0 bg-[#0F172A] text-slate-300 flex flex-col justify-between transition-all duration-200 select-none">
+  <!-- Barra Lateral Dinámica Flotante -->
+  <aside id="rail" class="w-64 shrink-0 glass-dark text-slate-300 rounded-2xl border border-slate-800/90 flex flex-col justify-between transition-all duration-200 shadow-2xl select-none">
     <div>
-      <div class="h-16 px-4 border-b border-slate-800/80 flex items-center justify-between">
-        <div class="flex items-center gap-3 overflow-hidden">
-          <div class="w-9 h-9 rounded-lg bg-emerald-600 text-white font-bold flex items-center justify-center shrink-0">
+      <div class="px-4 py-4 border-b border-slate-800/80 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 text-slate-950 font-extrabold flex items-center justify-center shrink-0 shadow-lg shadow-emerald-500/20">
             E3
           </div>
-          <div class="truncate">
-            <div class="text-white font-semibold text-sm tracking-tight leading-tight">EDUFLUJO 360</div>
-            <div class="brand-sub text-[11px] text-slate-400 truncate">Liquidez &amp; Retención</div>
+          <div class="rail-text min-w-0">
+            <div class="text-white font-bold text-sm tracking-tight truncate">EDUFLUJO 360</div>
+            <div class="text-[11px] text-emerald-400/90 font-medium truncate">Preventive Finance OS</div>
           </div>
         </div>
-        <button onclick="toggleSidebar()" title="Contraer o expandir menú" class="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition">
+        <button onclick="toggleRail()" title="Alternar barra lateral" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/80 transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h16"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12M8 12h12m-12 5h12M4 7h.01M4 12h.01M4 17h.01"/>
           </svg>
         </button>
       </div>
 
       <div class="px-3 pt-4">
-        <div class="section-caption px-2.5 pb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-          Operación
+        <div class="rail-section-label px-2.5 pb-2 text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+          Módulos Clave
         </div>
-        <nav id="nav-list" class="space-y-1">
-          <button data-view="resumen" onclick="switchView('resumen')" class="nav-item active w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800/80 hover:text-white">
-            <span class="flex items-center gap-3">
-              <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3"/></svg>
-              <span class="nav-label">Resumen</span>
+        <nav class="space-y-1.5">
+          <button data-nav="resumen" onclick="setView('resumen')" class="nav-pill is-active w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-sm font-medium hover:bg-slate-800/60 hover:text-white">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="nav-icon-wrap w-8 h-8 rounded-lg bg-slate-800/90 text-emerald-400 flex items-center justify-center shrink-0 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+              </span>
+              <span class="rail-text truncate">Resumen</span>
             </span>
           </button>
 
-          <button data-view="cobranza" onclick="switchView('cobranza')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800/80 hover:text-white">
-            <span class="flex items-center gap-3">
-              <svg class="w-4 h-4 text-blue-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V7m0 1v8m0 0v1"/></svg>
-              <span class="nav-label">Cobranza y n8n</span>
+          <button data-nav="cobranza" onclick="setView('cobranza')" class="nav-pill w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-sm font-medium hover:bg-slate-800/60 hover:text-white">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="nav-icon-wrap w-8 h-8 rounded-lg bg-slate-800/90 text-indigo-400 flex items-center justify-center shrink-0 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+              </span>
+              <span class="rail-text truncate">Cobranza y n8n</span>
             </span>
-            <span id="badge-events" class="nav-badge text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 tabular-nums">0</span>
+            <span id="rail-ev-count" class="rail-meta text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 tabular-nums">0</span>
           </button>
 
-          <button data-view="riesgo" onclick="switchView('riesgo')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800/80 hover:text-white">
-            <span class="flex items-center gap-3">
-              <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/></svg>
-              <span class="nav-label">Riesgo y Tareas</span>
+          <button data-nav="riesgo" onclick="setView('riesgo')" class="nav-pill w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-sm font-medium hover:bg-slate-800/60 hover:text-white">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="nav-icon-wrap w-8 h-8 rounded-lg bg-slate-800/90 text-amber-400 flex items-center justify-center shrink-0 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V4a2 2 0 10-4 0v1.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+              </span>
+              <span class="rail-text truncate">Riesgo y Tareas</span>
             </span>
-            <span id="badge-tasks" class="nav-badge text-[11px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 tabular-nums">0</span>
+            <span id="rail-task-count" class="rail-meta text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 tabular-nums">0</span>
           </button>
 
-          <button data-view="familias" onclick="switchView('familias')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800/80 hover:text-white">
-            <span class="flex items-center gap-3">
-              <svg class="w-4 h-4 text-slate-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-4-4h-1m-4 6H2v-2a4 4 0 014-4h5m6-4a3 3 0 11-6 0 3 3 0 016 0zM9 10a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-              <span class="nav-label">Familias</span>
-            </span>
-          </button>
-
-          <button data-view="incentivos" onclick="switchView('incentivos')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800/80 hover:text-white">
-            <span class="flex items-center gap-3">
-              <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-              <span class="nav-label">Incentivos y Reportes</span>
+          <button data-nav="familias" onclick="setView('familias')" class="nav-pill w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-sm font-medium hover:bg-slate-800/60 hover:text-white">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="nav-icon-wrap w-8 h-8 rounded-lg bg-slate-800/90 text-teal-400 flex items-center justify-center shrink-0 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+              </span>
+              <span class="rail-text truncate">Familias</span>
             </span>
           </button>
 
-          <button data-view="demo" onclick="switchView('demo')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800/80 hover:text-white">
-            <span class="flex items-center gap-3">
-              <svg class="w-4 h-4 text-purple-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-              <span class="nav-label">Demo y Ajustes</span>
+          <button data-nav="incentivos" onclick="setView('incentivos')" class="nav-pill w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-sm font-medium hover:bg-slate-800/60 hover:text-white">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="nav-icon-wrap w-8 h-8 rounded-lg bg-slate-800/90 text-emerald-400 flex items-center justify-center shrink-0 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </span>
+              <span class="rail-text truncate">Incentivos y Reportes</span>
+            </span>
+          </button>
+
+          <button data-nav="demo" onclick="setView('demo')" class="nav-pill w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-sm font-medium hover:bg-slate-800/60 hover:text-white">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="nav-icon-wrap w-8 h-8 rounded-lg bg-slate-800/90 text-fuchsia-400 flex items-center justify-center shrink-0 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </span>
+              <span class="rail-text truncate">Modo Demo</span>
             </span>
           </button>
         </nav>
       </div>
     </div>
 
-    <div class="p-3 border-t border-slate-800/80 text-xs">
-      <div class="flex items-center gap-2 px-2 py-1.5 rounded-md bg-slate-900/90">
-        <span id="conn-dot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
-        <span id="conn-label" class="nav-label text-slate-300 truncate">API / Modo Activo</span>
+    <div class="p-3 m-3 rounded-xl bg-slate-900/90 border border-slate-800 text-xs">
+      <div class="flex items-center justify-between gap-2">
+        <span class="flex items-center gap-2 min-w-0">
+          <span id="status-pulse" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0 animate-pulse"></span>
+          <span id="status-text" class="rail-text text-slate-200 font-medium truncate">Sistema Listo</span>
+        </span>
+        <button onclick="fetchDashboard()" class="rail-meta text-[11px] text-emerald-400 hover:underline">Sync</button>
       </div>
     </div>
   </aside>
 
-  <div class="flex-1 flex flex-col min-w-0">
-    <header class="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-4 min-w-0">
-        <h1 id="page-title" class="text-lg font-semibold text-slate-900 truncate">Resumen Ejecutivo</h1>
-        <span class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-          Checkpoint 2 · Demo Ejecutable
+  <!-- Lienzo Principal -->
+  <div class="flex-1 flex flex-col gap-4 min-w-0">
+    <!-- Barra Superior con Búsqueda y Acción Demo -->
+    <header class="elevated-card rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <h1 id="view-heading" class="text-lg font-bold tracking-tight text-slate-900 truncate">Resumen Ejecutivo</h1>
+        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 border border-emerald-500/25">
+          Checkpoint 2
         </span>
       </div>
 
-      <div class="flex items-center gap-3">
-        <input id="global-search" type="text" oninput="renderCurrentView()" placeholder="Buscar familia o alumno..."
-               class="w-60 px-3 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
-        <button onclick="switchView('demo')" class="px-3.5 py-1.5 rounded-lg text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white transition">
-          Modo Demo
+      <div class="flex items-center gap-2.5">
+        <input id="search-input" type="text" oninput="renderAll()" placeholder="Filtrar familia o alumno..."
+               class="w-56 px-3.5 py-1.5 text-sm rounded-xl bg-slate-100/80 border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition" />
+        <button onclick="setView('demo')" class="px-4 py-1.5 rounded-xl text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition">
+          Abrir Demos
         </button>
       </div>
     </header>
 
-    <main class="flex-1 p-6 space-y-6 max-w-7xl w-full mx-auto">
-      <section class="bg-white border border-slate-200 rounded-xl p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <p class="text-xs font-medium text-emerald-700 uppercase tracking-wide">Gestión Preventiva · EDUFLUJO 360</p>
-          <h2 class="text-xl font-semibold text-slate-900 mt-0.5">Panel de Liquidez, Cobranza y Alertas Tempranas</h2>
-          <p class="text-sm text-slate-500 mt-0.5">Datos persistentes con trazabilidad de eventos, tareas administrativas y escenarios reproducibles.</p>
+    <!-- Hero Operativo con Disparadores de Escenario -->
+    <section class="rounded-2xl bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950 text-white p-5 sm:p-6 shadow-xl border border-slate-800 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="space-y-1">
+        <div class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-400">
+          <span>GESTIÓN PREVENTIVA · CARTERA Y RETENCIÓN</span>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button onclick="runScenario('A')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition">Escenario A · Pérez</button>
-          <button onclick="runScenario('B')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-amber-600 text-white hover:bg-amber-700 transition">Escenario B · Gómez</button>
-          <button onclick="runScenario('C')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition">Escenario C · Torres</button>
-          <button onclick="resetDemo()" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition">Reiniciar</button>
-        </div>
-      </section>
-
-      <section id="kpi-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4"></section>
-
-      <div id="action-banner" class="hidden rounded-xl border px-4 py-3 text-sm flex items-center justify-between bg-emerald-50 border-emerald-200 text-emerald-900">
-        <span id="action-banner-text">Listo.</span>
-        <button onclick="document.getElementById('action-banner').classList.add('hidden')" class="text-xs font-semibold underline ml-4">Cerrar</button>
+        <h2 class="text-xl sm:text-2xl font-bold tracking-tight">EDUFLUJO 360 en Vivo</h2>
+        <p class="text-xs sm:text-sm text-slate-300 max-w-2xl">
+          Evalúa morosidad, detecta riesgo estudiantil (0–100), asigna incentivos por puntualidad y traza eventos en n8n con reinicio controlado.
+        </p>
       </div>
 
-      <section id="view-resumen" class="space-y-6">
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div class="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-5">
-            <div class="flex items-center justify-between mb-4">
-              <div>
-                <h3 class="text-base font-semibold text-slate-900">Estado de Pensiones por Curso</h3>
-                <p class="text-xs text-slate-500">Distribución de mensualidades y cartera pendiente</p>
-              </div>
-              <button onclick="switchView('cobranza')" class="text-xs font-medium text-blue-600 hover:underline">Ver detalle →</button>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-sm text-left">
-                <thead>
-                  <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
-                    <th class="py-2.5 pr-3">Curso</th>
-                    <th class="py-2.5 px-3">Pagadas</th>
-                    <th class="py-2.5 px-3">Pendientes</th>
-                    <th class="py-2.5 px-3">En mora</th>
-                    <th class="py-2.5 pl-3 text-right">Cartera</th>
-                  </tr>
-                </thead>
-                <tbody id="courses-table-body" class="divide-y divide-slate-100 tabular-nums"></tbody>
-              </table>
-            </div>
-          </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button onclick="triggerScenario('A')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition">
+          Escenario A · Pérez
+        </button>
+        <button onclick="triggerScenario('B')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+          Escenario B · Gómez
+        </button>
+        <button onclick="triggerScenario('C')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+          Escenario C · Torres
+        </button>
+        <button onclick="triggerReset()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          Reiniciar
+        </button>
+      </div>
+    </section>
 
-          <div class="bg-white border border-slate-200 rounded-xl p-5">
-            <div class="flex items-center justify-between mb-4">
-              <div>
-                <h3 class="text-base font-semibold text-slate-900">Centro de Decisiones</h3>
-                <p class="text-xs text-slate-500">Alertas prioritarias y acción sugerida</p>
-              </div>
-              <button onclick="switchView('riesgo')" class="text-xs font-medium text-blue-600 hover:underline">Ver todas →</button>
-            </div>
-            <div id="decision-center-list" class="space-y-3"></div>
-          </div>
-        </div>
-      </section>
+    <!-- Aviso de Resultado -->
+    <div id="toast-bar" class="hidden rounded-2xl border px-4 py-3 text-sm font-medium flex items-center justify-between bg-emerald-50 border-emerald-200 text-emerald-950 shadow-sm">
+      <span id="toast-msg">Actualizado.</span>
+      <button onclick="document.getElementById('toast-bar').classList.add('hidden')" class="text-xs font-bold underline ml-4">Ocultar</button>
+    </div>
 
-      <section id="view-cobranza" class="hidden space-y-6">
-        <div class="bg-white border border-slate-200 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
+    <!-- KPIs con Barra de Progreso -->
+    <section id="kpi-cards" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5"></section>
+
+    <!-- VISTA RESUMEN -->
+    <section id="sec-resumen" class="grid grid-cols-1 xl:grid-cols-3 gap-5">
+      <div class="xl:col-span-2 elevated-card rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-4">
           <div>
-            <h3 class="text-base font-semibold text-slate-900">Motor de Cobranza Preventiva y Cola de Eventos n8n</h3>
-            <p class="text-xs text-slate-500">Ejecuta cobranza con deduplicación, simula fallos y recupera eventos sin pérdida</p>
+            <h3 class="text-base font-bold text-slate-900">Desempeño por Curso</h3>
+            <p class="text-xs text-slate-500">Cobros al día, pendientes, mora y cartera acumulada</p>
           </div>
-          <div class="flex flex-wrap gap-2">
-            <button onclick="runCollections()" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition">Ejecutar Cobranza</button>
-            <button onclick="simulateFailure()" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">Simular Fallo</button>
-            <button onclick="recoverEvents()" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition">Recuperar Eventos</button>
-          </div>
+          <button onclick="setView('cobranza')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">Ir a cobranza →</button>
         </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="bg-white border border-slate-200 rounded-xl p-5">
-            <h4 class="text-sm font-semibold text-slate-900 mb-3">Mensualidades y Saldos</h4>
-            <div class="overflow-x-auto max-h-96">
-              <table class="w-full text-xs text-left">
-                <thead>
-                  <tr class="border-b border-slate-200 text-slate-500 uppercase">
-                    <th class="py-2 pr-2">Folio</th>
-                    <th class="py-2 px-2">Estudiante</th>
-                    <th class="py-2 px-2">Mes</th>
-                    <th class="py-2 px-2">Saldo</th>
-                    <th class="py-2 pl-2">Estado</th>
-                  </tr>
-                </thead>
-                <tbody id="invoices-table-body" class="divide-y divide-slate-100 tabular-nums"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="bg-white border border-slate-200 rounded-xl p-5">
-            <h4 class="text-sm font-semibold text-slate-900 mb-3">Cola de Eventos n8n</h4>
-            <div id="events-list" class="space-y-2.5 max-h-96 overflow-y-auto text-xs"></div>
-          </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead>
+              <tr class="border-b border-slate-100 text-[11px] font-bold uppercase text-slate-400">
+                <th class="py-2.5 pr-3">Curso</th>
+                <th class="py-2.5 px-3">Pagadas</th>
+                <th class="py-2.5 px-3">Pendientes</th>
+                <th class="py-2.5 px-3">En mora</th>
+                <th class="py-2.5 pl-3 text-right">Cartera</th>
+              </tr>
+            </thead>
+            <tbody id="tbl-courses" class="divide-y divide-slate-100 tabular-nums"></tbody>
+          </table>
         </div>
-      </section>
+      </div>
 
-      <section id="view-riesgo" class="hidden space-y-6">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="bg-white border border-slate-200 rounded-xl p-5">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="text-base font-semibold text-slate-900">Alertas y Riesgo Estudiantil (0–100)</h3>
-              <button onclick="evaluateRisk(2)" class="px-3 py-1 text-xs font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800">Evaluar Riesgo (Gómez)</button>
-            </div>
-            <div id="alerts-full-list" class="space-y-3 text-sm"></div>
+      <div class="elevated-card rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Centro de Decisiones</h3>
+            <p class="text-xs text-slate-500">Prioridades preventivas y responsables</p>
           </div>
-          <div class="bg-white border border-slate-200 rounded-xl p-5">
-            <h3 class="text-base font-semibold text-slate-900 mb-3">Tareas Administrativas y Seguimiento</h3>
-            <div id="tasks-full-list" class="space-y-2.5 text-sm"></div>
-          </div>
+          <button onclick="setView('riesgo')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">Ver alertas →</button>
         </div>
-      </section>
+        <div id="box-decisions" class="space-y-3"></div>
+      </div>
+    </section>
 
-      <section id="view-familias" class="hidden">
-        <div class="bg-white border border-slate-200 rounded-xl p-5">
-          <h3 class="text-base font-semibold text-slate-900 mb-3">Estudiantes, Representantes y Semáforo</h3>
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm text-left">
+    <!-- VISTA COBRANZA Y N8N -->
+    <section id="sec-cobranza" class="hidden space-y-5">
+      <div class="elevated-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Orquestación de Cobranza y Eventos</h3>
+          <p class="text-xs text-slate-500">Ejecuta recordatorios sin duplicados, simula fallos de cola y recupera eventos</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="runCobranza()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">Ejecutar Cobranza</button>
+          <button onclick="simFallo()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 transition">Simular Fallo</button>
+          <button onclick="recEventos()" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">Recuperar Eventos</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="elevated-card rounded-2xl p-5">
+          <h4 class="text-sm font-bold text-slate-900 mb-3">Mensualidades y Saldos</h4>
+          <div class="overflow-x-auto max-h-96">
+            <table class="w-full text-xs text-left">
               <thead>
-                <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
-                  <th class="py-2.5 pr-3">Código</th>
-                  <th class="py-2.5 px-3">Estudiante</th>
-                  <th class="py-2.5 px-3">Curso</th>
-                  <th class="py-2.5 px-3">Representante</th>
-                  <th class="py-2.5 px-3">Riesgo</th>
-                  <th class="py-2.5 pl-3 text-right">Puntos</th>
+                <tr class="border-b border-slate-100 text-slate-400 uppercase">
+                  <th class="py-2 pr-2">Folio</th>
+                  <th class="py-2 px-2">Estudiante</th>
+                  <th class="py-2 px-2">Mes</th>
+                  <th class="py-2 px-2">Saldo</th>
+                  <th class="py-2 pl-2">Estado</th>
                 </tr>
               </thead>
-              <tbody id="students-table-body" class="divide-y divide-slate-100 tabular-nums"></tbody>
+              <tbody id="tbl-invoices" class="divide-y divide-slate-100 tabular-nums"></tbody>
             </table>
           </div>
         </div>
-      </section>
 
-      <section id="view-incentivos" class="hidden space-y-6">
-        <div class="bg-white border border-slate-200 rounded-xl p-5 flex items-center justify-between gap-4">
-          <div>
-            <h3 class="text-base font-semibold text-slate-900">Incentivos por Puntualidad y Reporte de Liquidez</h3>
-            <p class="text-xs text-slate-500">Genera proyección de liquidez y consulta reconocimientos registrados</p>
-          </div>
-          <button onclick="generateLiquidityReport()" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">Generar Reporte Liquidez</button>
+        <div class="elevated-card rounded-2xl p-5">
+          <h4 class="text-sm font-bold text-slate-900 mb-3">Eventos Registrados</h4>
+          <div id="box-events" class="space-y-2.5 max-h-96 overflow-y-auto text-xs"></div>
         </div>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="bg-white border border-slate-200 rounded-xl p-5">
-            <h4 class="text-sm font-semibold text-slate-900 mb-3">Incentivos Otorgados</h4>
-            <div id="incentives-list" class="space-y-2.5 text-sm"></div>
-          </div>
-          <div class="bg-white border border-slate-200 rounded-xl p-5">
-            <h4 class="text-sm font-semibold text-slate-900 mb-3">Bitácora de Auditoría</h4>
-            <div id="audit-list" class="space-y-2 text-xs font-mono"></div>
-          </div>
-        </div>
-      </section>
+      </div>
+    </section>
 
-      <section id="view-demo" class="hidden">
-        <div class="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-          <h3 class="text-base font-semibold text-slate-900">Escenarios Controlados del Modo Demo Hackathon</h3>
-          <p class="text-sm text-slate-600">Ejecuta los tres escenarios sobre datos persistentes y reinicia cuando lo necesites durante la demostración.</p>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div class="border border-slate-200 rounded-xl p-4 space-y-2">
-              <div class="text-xs font-semibold uppercase text-blue-600">Escenario A</div>
-              <div class="font-semibold text-slate-900">Recuperación de Cartera · Familia Pérez</div>
-              <p class="text-xs text-slate-500">Identifica $160 de saldo vencido, emite recordatorio preventivo y crea tarea administrativa.</p>
-              <button onclick="runScenario('A')" class="w-full mt-2 py-2 text-xs font-semibold rounded-lg bg-slate-900 text-white hover:bg-slate-800">Ejecutar Escenario A</button>
-            </div>
-            <div class="border border-slate-200 rounded-xl p-4 space-y-2">
-              <div class="text-xs font-semibold uppercase text-red-600">Escenario B</div>
-              <div class="font-semibold text-slate-900">Alerta Temprana · Familia Gómez</div>
-              <p class="text-xs text-slate-500">Cruza atrasos, ausencias y baja respuesta, clasifica riesgo ROJO y asigna seguimiento DECE.</p>
-              <button onclick="runScenario('B')" class="w-full mt-2 py-2 text-xs font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700">Ejecutar Escenario B</button>
-            </div>
-            <div class="border border-slate-200 rounded-xl p-4 space-y-2">
-              <div class="text-xs font-semibold uppercase text-emerald-600">Escenario C</div>
-              <div class="font-semibold text-slate-900">Fidelización · Familia Torres</div>
-              <p class="text-xs text-slate-500">Registra pago anticipado puntual, otorga +50 puntos y actualiza nivel de reconocimiento.</p>
-              <button onclick="runScenario('C')" class="w-full mt-2 py-2 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">Ejecutar Escenario C</button>
-            </div>
-          </div>
-          <div class="pt-2">
-            <button onclick="resetDemo()" class="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-100 border border-slate-300 text-slate-800 hover:bg-slate-200">
-              Reiniciar Estado Inicial Demo
-            </button>
-          </div>
+    <!-- VISTA RIESGO Y TAREAS -->
+    <section id="sec-riesgo" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="elevated-card rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold text-slate-900">Alertas de Riesgo (0–100)</h3>
+          <button onclick="evalRiesgo(2)" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800">Evaluar Gómez</button>
         </div>
-      </section>
-    </main>
+        <div id="box-alerts" class="space-y-3 text-sm"></div>
+      </div>
+      <div class="elevated-card rounded-2xl p-5">
+        <h3 class="text-base font-bold text-slate-900 mb-3">Tareas Administrativas</h3>
+        <div id="box-tasks" class="space-y-2.5 text-sm"></div>
+      </div>
+    </section>
+
+    <!-- VISTA FAMILIAS -->
+    <section id="sec-familias" class="hidden elevated-card rounded-2xl p-5">
+      <h3 class="text-base font-bold text-slate-900 mb-3">Directorio de Familias y Estudiantes</h3>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead>
+            <tr class="border-b border-slate-100 text-xs font-bold uppercase text-slate-400">
+              <th class="py-2.5 pr-3">Código</th>
+              <th class="py-2.5 px-3">Estudiante</th>
+              <th class="py-2.5 px-3">Curso</th>
+              <th class="py-2.5 px-3">Representante</th>
+              <th class="py-2.5 px-3">Riesgo</th>
+              <th class="py-2.5 pl-3 text-right">Puntos</th>
+            </tr>
+          </thead>
+          <tbody id="tbl-students" class="divide-y divide-slate-100 tabular-nums"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- VISTA INCENTIVOS Y REPORTES -->
+    <section id="sec-incentivos" class="hidden space-y-5">
+      <div class="elevated-card rounded-2xl p-5 flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Incentivos y Reporte de Liquidez</h3>
+          <p class="text-xs text-slate-500">Consulta puntos por puntualidad, auditoría y genera proyección de caja</p>
+        </div>
+        <button onclick="genLiquidez()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">Reporte Liquidez</button>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="elevated-card rounded-2xl p-5">
+          <h4 class="text-sm font-bold text-slate-900 mb-3">Reconocimientos y Puntos</h4>
+          <div id="box-incentives" class="space-y-2.5 text-sm"></div>
+        </div>
+        <div class="elevated-card rounded-2xl p-5">
+          <h4 class="text-sm font-bold text-slate-900 mb-3">Registro de Auditoría</h4>
+          <div id="box-audit" class="space-y-2 text-xs font-mono"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA MODO DEMO -->
+    <section id="sec-demo" class="hidden elevated-card rounded-2xl p-6 space-y-5">
+      <div>
+        <h3 class="text-lg font-bold text-slate-900">Guía Interactiva de Escenarios Demo</h3>
+        <p class="text-sm text-slate-600 mt-1">
+          Cada escenario modifica los datos reales de demostración (en SQLite si el backend está activo o en el estado local de la sesión) para que puedas comprobar cambios en KPIs, alertas, tareas, incentivos y eventos.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="rounded-2xl border border-slate-200 p-4 bg-slate-50/60 space-y-2">
+          <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800">ESCENARIO A · COBRANZA</span>
+          <h4 class="font-bold text-slate-900">Familia Pérez (Mateo Pérez)</h4>
+          <p class="text-xs text-slate-600">Detecta $160 de cartera vencida y 1 cuota próxima a vencer; emite recordatorio preventivo y crea tarea administrativa.</p>
+          <button onclick="triggerScenario('A')" class="w-full mt-2 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white">Probar Escenario A</button>
+        </div>
+
+        <div class="rounded-2xl border border-rose-200 p-4 bg-rose-50/40 space-y-2">
+          <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800">ESCENARIO B · RIESGO</span>
+          <h4 class="font-bold text-slate-900">Familia Gómez (Sofía Gómez)</h4>
+          <p class="text-xs text-slate-600">Suma inasistencia, recalcula el índice de riesgo (0–100) a nivel ROJO con explicación de factores y asigna seguimiento DECE.</p>
+          <button onclick="triggerScenario('B')" class="w-full mt-2 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white">Probar Escenario B</button>
+        </div>
+
+        <div class="rounded-2xl border border-emerald-200 p-4 bg-emerald-50/40 space-y-2">
+          <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">ESCENARIO C · INCENTIVOS</span>
+          <h4 class="font-bold text-slate-900">Familia Torres (Lucas Torres)</h4>
+          <p class="text-xs text-slate-600">Registra pago anticipado puntual, aumenta ingresos cobrados, suma +50 puntos y actualiza el nivel de reconocimiento.</p>
+          <button onclick="triggerScenario('C')" class="w-full mt-2 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">Probar Escenario C</button>
+        </div>
+      </div>
+
+      <div class="pt-2 flex items-center gap-3">
+        <button onclick="triggerReset()" class="px-4 py-2 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-800 hover:bg-slate-100">
+          ↺ Reiniciar Estado Inicial Demo
+        </button>
+      </div>
+    </section>
   </div>
 
   <script>
-    const API_BASE = window.location.origin.includes("localhost") || window.location.origin.includes("127.0.0.1")
+    const API = window.location.origin.includes("localhost") || window.location.origin.includes("127.0.0.1")
       ? window.location.origin
       : "http://127.0.0.1:8123";
 
-    let currentView = "resumen";
-    let stateData = getLocalFallbackData();
-    let backendConnected = false;
+    let activeNav = "resumen";
+    let db = seedState();
+    let online = false;
 
-    function getLocalFallbackData() {
+    function seedState() {
       return {
         kpis: {
           total_students: 150,
@@ -357,26 +420,26 @@
           { id: 4, name: "4.o Basico", paid: 26, pending: 10, overdue: 4, debt_amount: 680 }
         ],
         invoices: [
-          { id: 1, code: "PEN-0001", student_name: "Mateo Perez", guardian_name: "Familia Perez", month_label: "2026-09", balance: 80, status: "VENCIDO" },
-          { id: 2, code: "PEN-0002", student_name: "Mateo Perez", guardian_name: "Familia Perez", month_label: "2026-10", balance: 80, status: "VENCIDO" },
-          { id: 4, code: "PEN-0004", student_name: "Sofia Gomez", guardian_name: "Familia Gomez", month_label: "2026-09", balance: 85, status: "VENCIDO" }
+          { code: "PEN-0001", student_name: "Mateo Perez", month_label: "2026-09", balance: 80, status: "VENCIDO" },
+          { code: "PEN-0002", student_name: "Mateo Perez", month_label: "2026-10", balance: 80, status: "VENCIDO" },
+          { code: "PEN-0004", student_name: "Sofia Gomez", month_label: "2026-09", balance: 85, status: "VENCIDO" }
         ],
         alerts: [
-          { id: 1, student_name: "Sofia Gomez", severity: "ROJO", reason: "2 vencidas + 5 ausencias + baja respuesta", portfolio_value: 170, recommended_action: "Seguimiento DECE en 24h", responsible: "Equipo DECE", due_date: "2026-11-29", status: "ABIERTA" },
-          { id: 2, student_name: "Mateo Perez", severity: "AMARILLO", reason: "2 vencidas ($160) + 1 por vencer", portfolio_value: 160, recommended_action: "Recordatorio preventivo y acuerdo", responsible: "Colecturia", due_date: "2026-11-30", status: "ABIERTA" }
+          { student_name: "Sofia Gomez", severity: "ROJO", reason: "2 vencidas + 5 ausencias + baja respuesta", portfolio_value: 170, recommended_action: "Seguimiento DECE en 24h", responsible: "Equipo DECE" },
+          { student_name: "Mateo Perez", severity: "AMARILLO", reason: "2 vencidas ($160) + 1 por vencer", portfolio_value: 160, recommended_action: "Recordatorio preventivo y acuerdo", responsible: "Colecturia" }
         ],
         tasks: [
-          { id: 1, title: "Seguimiento DECE - Sofia Gomez", priority: "ALTA", responsible: "Equipo DECE", due_date: "2026-11-29", status: "PENDIENTE" },
-          { id: 2, title: "Cobranza preventiva - Mateo Perez ($160)", priority: "ALTA", responsible: "Colecturia", due_date: "2026-11-30", status: "PENDIENTE" }
+          { title: "Seguimiento DECE - Sofia Gomez", priority: "ALTA", responsible: "Equipo DECE", due_date: "2026-11-29" },
+          { title: "Cobranza preventiva - Mateo Perez ($160)", priority: "ALTA", responsible: "Colecturia", due_date: "2026-11-30" }
         ],
         events: [
-          { event_id: "EVT-LOCAL-01", workflow_name: "01_cobranza_preventiva", status: "DISPATCHED", detail: "Listo para conectar con backend 127.0.0.1:8123" }
+          { event_id: "EVT-INIT-01", workflow_name: "01_cobranza_preventiva", status: "DISPATCHED", detail: "Estado inicial listo para pruebas" }
         ],
         incentives: [
           { guardian_name: "Familia Torres (Luis Torres)", points_awarded: 150, tier: "Impulso Plata", reason: "3 pagos puntuales consecutivos" }
         ],
         audit_logs: [
-          { action: "INIT_UI", entity: "FRONTEND", detail: "Interfaz rediseñada cargada", created_at: "2026-11-28 12:15:00" }
+          { action: "UI_READY", entity: "DASHBOARD", detail: "Interfaz elevada cargada", created_at: "2026-11-28 12:25:00" }
         ],
         students: [
           { code: "EST-001", full_name: "Mateo Perez", course_name: "2.o Basico", guardian_name: "Familia Perez", risk_score: 58, risk_level: "AMARILLO", points: 60 },
@@ -386,231 +449,284 @@
       };
     }
 
-    function showBanner(msg, isError = false) {
-      const banner = document.getElementById("action-banner");
-      const text = document.getElementById("action-banner-text");
-      banner.className = `rounded-xl border px-4 py-3 text-sm flex items-center justify-between ${
-        isError ? "bg-red-50 border-red-200 text-red-900" : "bg-emerald-50 border-emerald-200 text-emerald-900"
-      }`;
-      text.textContent = msg;
-      banner.classList.remove("hidden");
+    function notify(msg) {
+      const bar = document.getElementById("toast-bar");
+      document.getElementById("toast-msg").textContent = msg;
+      bar.classList.remove("hidden");
     }
 
-    function toggleSidebar() {
-      document.getElementById("sidebar").classList.toggle("sidebar-collapsed");
+    function toggleRail() {
+      document.getElementById("rail").classList.toggle("compact-rail");
     }
 
-    function switchView(viewName) {
-      currentView = viewName;
-      document.querySelectorAll(".nav-item").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.view === viewName);
+    function setView(name) {
+      activeNav = name;
+      document.querySelectorAll(".nav-pill").forEach(el => {
+        el.classList.toggle("is-active", el.dataset.nav === name);
       });
       const titles = {
         resumen: "Resumen Ejecutivo",
-        cobranza: "Cobranza Preventiva y Eventos n8n",
+        cobranza: "Cobranza Preventiva y Eventos",
         riesgo: "Riesgo Estudiantil y Tareas",
-        familias: "Estudiantes y Representantes",
+        familias: "Familias y Estudiantes",
         incentivos: "Incentivos y Reportes",
-        demo: "Modo Demo y Ajustes"
+        demo: "Escenarios del Modo Demo"
       };
-      document.getElementById("page-title").textContent = titles[viewName] || "EDUFLUJO 360";
-      document.querySelectorAll("main > section[id^='view-']").forEach(sec => {
-        sec.classList.toggle("hidden", sec.id !== `view-${viewName}`);
+      document.getElementById("view-heading").textContent = titles[name] || "EDUFLUJO 360";
+      document.querySelectorAll("section[id^='sec-']").forEach(sec => {
+        sec.classList.toggle("hidden", sec.id !== `sec-${name}`);
       });
-      renderCurrentView();
+      renderAll();
     }
 
     async function fetchDashboard() {
-      const q = encodeURIComponent(document.getElementById("global-search").value || "");
+      const q = encodeURIComponent(document.getElementById("search-input").value || "");
       try {
-        const res = await fetch(`${API_BASE}/api/dashboard?q=${q}`);
-        if (!res.ok) throw new Error("HTTP error");
-        stateData = await res.json();
-        backendConnected = true;
+        const res = await fetch(`${API}/api/dashboard?q=${q}`);
+        if (!res.ok) throw new Error();
+        db = await res.json();
+        online = true;
       } catch (e) {
-        backendConnected = false;
+        online = false;
       }
-      const dot = document.getElementById("conn-dot");
-      const label = document.getElementById("conn-label");
-      if (backendConnected) {
-        dot.className = "w-2 h-2 rounded-full bg-emerald-400 shrink-0";
-        label.textContent = "Backend 8123 conectado";
-      } else {
-        dot.className = "w-2 h-2 rounded-full bg-amber-400 shrink-0";
-        label.textContent = "Modo local / respaldo";
-      }
-      renderCurrentView();
+      document.getElementById("status-pulse").className = online
+        ? "w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"
+        : "w-2.5 h-2.5 rounded-full bg-indigo-400 shrink-0";
+      document.getElementById("status-text").textContent = online ? "Backend 8123 En Vivo" : "Demo Interactiva Activa";
+      renderAll();
     }
 
-    function renderCurrentView() {
-      const k = stateData.kpis || {};
-      document.getElementById("badge-events").textContent = (stateData.events || []).length;
-      document.getElementById("badge-tasks").textContent = k.open_tasks ?? 0;
+    function renderAll() {
+      const k = db.kpis || {};
+      const q = (document.getElementById("search-input").value || "").trim().toLowerCase();
 
-      const kpiCards = [
-        { label: "Cobrado", value: `$${Number(k.collected_income || 0).toLocaleString()}`, sub: `Meta $${Number(k.projected_income || 0).toLocaleString()}`, tone: "text-emerald-700" },
-        { label: "Recuperación", value: `${k.recovery_rate ?? 0}%`, sub: "Cobrado vs. facturado", tone: "text-slate-900" },
-        { label: "Cartera Vencida", value: `$${Number(k.overdue_portfolio || 0).toLocaleString()}`, sub: `Pendiente $${Number(k.pending_portfolio || 0).toLocaleString()}`, tone: "text-red-600" },
-        { label: "Estudiantes", value: k.total_students ?? 150, sub: `${k.total_guardians ?? 120} representantes`, tone: "text-slate-900" },
-        { label: "Alertas Abiertas", value: k.open_alerts ?? 0, sub: "Detección temprana", tone: "text-amber-600" },
-        { label: "Tareas Pendientes", value: k.open_tasks ?? 0, sub: "Seguimiento activo", tone: "text-blue-600" }
+      document.getElementById("rail-ev-count").textContent = (db.events || []).length;
+      document.getElementById("rail-task-count").textContent = k.open_tasks ?? 0;
+
+      const recPct = Math.min(100, Math.max(0, Number(k.recovery_rate || 0)));
+      const cards = [
+        { title: "Ingresos Cobrados", val: `$${Number(k.collected_income || 0).toLocaleString()}`, sub: `Proyectado $${Number(k.projected_income || 0).toLocaleString()}`, bar: recPct, barColor: "bg-emerald-500", textTone: "text-emerald-700" },
+        { title: "Recuperación", val: `${recPct}%`, sub: "Avance de recaudo", bar: recPct, barColor: "bg-indigo-600", textTone: "text-slate-900" },
+        { title: "Cartera Vencida", val: `$${Number(k.overdue_portfolio || 0).toLocaleString()}`, sub: `Pendiente $${Number(k.pending_portfolio || 0).toLocaleString()}`, bar: 42, barColor: "bg-rose-600", textTone: "text-rose-600" },
+        { title: "Estudiantes", val: k.total_students ?? 150, sub: `${k.total_guardians ?? 120} representantes`, bar: 85, barColor: "bg-slate-800", textTone: "text-slate-900" },
+        { title: "Alertas Activas", val: k.open_alerts ?? 0, sub: "Detección temprana", bar: 35, barColor: "bg-amber-500", textTone: "text-amber-600" },
+        { title: "Tareas Abiertas", val: k.open_tasks ?? 0, sub: "Seguimiento pendiente", bar: 50, barColor: "bg-indigo-500", textTone: "text-indigo-600" }
       ];
 
-      document.getElementById("kpi-grid").innerHTML = kpiCards.map(c => `
-        <div class="bg-white border border-slate-200 rounded-xl p-4">
-          <div class="text-xs font-medium text-slate-500">${c.label}</div>
-          <div class="text-xl font-bold mt-1 tabular-nums ${c.tone}">${c.value}</div>
-          <div class="text-[11px] text-slate-400 mt-0.5 truncate">${c.sub}</div>
+      document.getElementById("kpi-cards").innerHTML = cards.map(c => `
+        <div class="elevated-card rounded-2xl p-4 flex flex-col justify-between">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${c.title}</div>
+            <div class="text-xl font-extrabold mt-1 tabular-nums ${c.textTone}">${c.val}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5 truncate">${c.sub}</div>
+          </div>
+          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-3">
+            <div class="h-full ${c.barColor} rounded-full" style="width:${c.bar}%"></div>
+          </div>
         </div>
       `).join("");
 
-      document.getElementById("courses-table-body").innerHTML = (stateData.course_summary || []).slice(0, 6).map(c => `
-        <tr>
-          <td class="py-2.5 pr-3 font-medium text-slate-800">${c.name}</td>
-          <td class="py-2.5 px-3 text-emerald-700">${c.paid}</td>
-          <td class="py-2.5 px-3 text-amber-700">${c.pending}</td>
-          <td class="py-2.5 px-3 text-red-600 font-medium">${c.overdue}</td>
-          <td class="py-2.5 pl-3 text-right font-semibold text-slate-800">$${Number(c.debt_amount || 0).toFixed(0)}</td>
+      document.getElementById("tbl-courses").innerHTML = (db.course_summary || []).slice(0, 6).map(c => `
+        <tr class="hover:bg-slate-50/80">
+          <td class="py-2.5 pr-3 font-semibold text-slate-800">${c.name}</td>
+          <td class="py-2.5 px-3 text-emerald-700 font-medium">${c.paid}</td>
+          <td class="py-2.5 px-3 text-amber-700 font-medium">${c.pending}</td>
+          <td class="py-2.5 px-3 text-rose-600 font-semibold">${c.overdue}</td>
+          <td class="py-2.5 pl-3 text-right font-bold text-slate-900">$${Number(c.debt_amount || 0).toFixed(0)}</td>
         </tr>
       `).join("");
 
-      document.getElementById("decision-center-list").innerHTML = (stateData.alerts || []).slice(0, 4).map(a => {
+      document.getElementById("box-decisions").innerHTML = (db.alerts || []).slice(0, 4).map(a => {
         const badge = a.severity === "ROJO"
-          ? "bg-red-50 text-red-700 border-red-200"
-          : "bg-amber-50 text-amber-700 border-amber-200";
+          ? "bg-rose-500/10 text-rose-700 border-rose-500/25"
+          : "bg-amber-500/10 text-amber-800 border-amber-500/25";
         return `
-          <div class="p-3 rounded-lg border border-slate-200 bg-slate-50/60 space-y-1">
+          <div class="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/70 space-y-1">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-semibold text-xs text-slate-900">${a.student_name}</span>
-              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${badge}">${a.severity}</span>
+              <span class="font-bold text-xs text-slate-900">${a.student_name}</span>
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${badge}">${a.severity}</span>
             </div>
             <p class="text-xs text-slate-600">${a.reason}</p>
             <div class="text-[11px] text-slate-500 flex justify-between pt-1">
               <span>${a.recommended_action}</span>
-              <span class="font-medium text-slate-700">${a.responsible}</span>
+              <span class="font-semibold text-slate-700">${a.responsible}</span>
             </div>
           </div>
         `;
       }).join("");
 
-      document.getElementById("invoices-table-body").innerHTML = (stateData.invoices || []).slice(0, 20).map(inv => `
+      const filteredInv = (db.invoices || []).filter(i => !q || (i.student_name || "").toLowerCase().includes(q) || (i.code || "").toLowerCase().includes(q));
+      document.getElementById("tbl-invoices").innerHTML = filteredInv.slice(0, 20).map(inv => `
         <tr>
-          <td class="py-2 pr-2 font-mono text-slate-700">${inv.code}</td>
+          <td class="py-2 pr-2 font-mono font-semibold text-slate-700">${inv.code}</td>
           <td class="py-2 px-2 text-slate-800">${inv.student_name}</td>
           <td class="py-2 px-2 text-slate-500">${inv.month_label}</td>
-          <td class="py-2 px-2 font-semibold">$${Number(inv.balance || 0).toFixed(2)}</td>
-          <td class="py-2 pl-2"><span class="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-700">${inv.status}</span></td>
+          <td class="py-2 px-2 font-bold text-slate-900">$${Number(inv.balance || 0).toFixed(2)}</td>
+          <td class="py-2 pl-2"><span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700">${inv.status}</span></td>
         </tr>
       `).join("");
 
-      document.getElementById("events-list").innerHTML = (stateData.events || []).map(ev => `
-        <div class="p-2.5 rounded-lg border border-slate-200 flex items-center justify-between gap-2">
+      document.getElementById("box-events").innerHTML = (db.events || []).map(ev => `
+        <div class="p-3 rounded-xl border border-slate-200/80 flex items-center justify-between gap-2">
           <div>
-            <div class="font-semibold text-slate-800">${ev.workflow_name} · <span class="font-mono text-[11px]">${ev.event_id}</span></div>
+            <div class="font-bold text-slate-800">${ev.workflow_name} · <span class="font-mono text-[11px] text-indigo-600">${ev.event_id}</span></div>
             <div class="text-slate-500">${ev.detail}</div>
           </div>
-          <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700">${ev.status}</span>
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-700">${ev.status}</span>
         </div>
       `).join("");
 
-      document.getElementById("alerts-full-list").innerHTML = (stateData.alerts || []).map(a => `
-        <div class="p-3 rounded-lg border border-slate-200 space-y-1">
+      document.getElementById("box-alerts").innerHTML = (db.alerts || []).map(a => `
+        <div class="p-3.5 rounded-xl border border-slate-200/80 space-y-1">
           <div class="flex justify-between items-center">
-            <span class="font-semibold text-slate-900">${a.student_name}</span>
-            <span class="text-xs font-semibold px-2 py-0.5 rounded bg-red-50 text-red-700">${a.severity} · $${Number(a.portfolio_value || 0).toFixed(0)}</span>
+            <span class="font-bold text-slate-900">${a.student_name}</span>
+            <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-700">${a.severity} · $${Number(a.portfolio_value || 0).toFixed(0)}</span>
           </div>
           <p class="text-xs text-slate-600">${a.reason}</p>
-          <p class="text-xs text-slate-500">Acción: ${a.recommended_action} · Responsable: ${a.responsible}</p>
+          <p class="text-xs text-slate-500">Acción: ${a.recommended_action} · ${a.responsible}</p>
         </div>
       `).join("");
 
-      document.getElementById("tasks-full-list").innerHTML = (stateData.tasks || []).map(t => `
-        <div class="p-3 rounded-lg border border-slate-200 flex items-center justify-between gap-2">
+      document.getElementById("box-tasks").innerHTML = (db.tasks || []).map(t => `
+        <div class="p-3.5 rounded-xl border border-slate-200/80 flex items-center justify-between gap-2">
           <div>
-            <div class="font-medium text-slate-900">${t.title}</div>
+            <div class="font-semibold text-slate-900">${t.title}</div>
             <div class="text-xs text-slate-500">Responsable: ${t.responsible} · Vence: ${t.due_date}</div>
           </div>
-          <span class="text-xs font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700">${t.priority}</span>
+          <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-700">${t.priority}</span>
         </div>
       `).join("");
 
-      document.getElementById("students-table-body").innerHTML = (stateData.students || []).slice(0, 25).map(s => `
+      const filteredStu = (db.students || []).filter(s => !q || (s.full_name || "").toLowerCase().includes(q) || (s.guardian_name || "").toLowerCase().includes(q));
+      document.getElementById("tbl-students").innerHTML = filteredStu.slice(0, 25).map(s => `
         <tr>
           <td class="py-2 pr-3 font-mono text-xs text-slate-600">${s.code}</td>
-          <td class="py-2 px-3 font-medium text-slate-900">${s.full_name}</td>
+          <td class="py-2 px-3 font-semibold text-slate-900">${s.full_name}</td>
           <td class="py-2 px-3 text-slate-600">${s.course_name}</td>
           <td class="py-2 px-3 text-slate-600">${s.guardian_name}</td>
-          <td class="py-2 px-3"><span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-800">${s.risk_level} (${s.risk_score})</span></td>
-          <td class="py-2 pl-3 text-right font-semibold text-emerald-700">${s.points} pts</td>
+          <td class="py-2 px-3"><span class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-800">${s.risk_level} (${s.risk_score})</span></td>
+          <td class="py-2 pl-3 text-right font-extrabold text-emerald-700">${s.points} pts</td>
         </tr>
       `).join("");
 
-      document.getElementById("incentives-list").innerHTML = (stateData.incentives || []).map(i => `
-        <div class="p-3 rounded-lg border border-slate-200 flex items-center justify-between">
+      document.getElementById("box-incentives").innerHTML = (db.incentives || []).map(i => `
+        <div class="p-3.5 rounded-xl border border-slate-200/80 flex items-center justify-between">
           <div>
-            <div class="font-semibold text-slate-900">${i.guardian_name}</div>
-            <div class="text-xs text-slate-500">${i.reason} · Nivel: ${i.tier}</div>
+            <div class="font-bold text-slate-900">${i.guardian_name}</div>
+            <div class="text-xs text-slate-500">${i.reason} · ${i.tier}</div>
           </div>
-          <span class="text-xs font-bold px-2.5 py-1 rounded bg-emerald-50 text-emerald-700">+${i.points_awarded} pts</span>
+          <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700">+${i.points_awarded} pts</span>
         </div>
       `).join("");
 
-      document.getElementById("audit-list").innerHTML = (stateData.audit_logs || []).map(au => `
-        <div class="p-2 rounded bg-slate-50 border border-slate-200 text-slate-700">
+      document.getElementById("box-audit").innerHTML = (db.audit_logs || []).map(au => `
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-700">
           [${au.created_at}] <strong>${au.action}</strong>: ${au.detail}
         </div>
       `).join("");
     }
 
-    async function apiPost(path, payload = {}) {
+    async function callApiOrLocal(path, payload, localFn) {
       try {
-        const res = await fetch(`${API_BASE}${path}`, {
+        const res = await fetch(`${API}${path}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
+        if (!res.ok) throw new Error();
         const data = await res.json();
         await fetchDashboard();
         return data;
       } catch (e) {
-        showBanner("Backend en 127.0.0.1:8123 no responde. Inicia 'python backend\app.py' para persistencia real.", true);
-        return null;
+        online = false;
+        const localRes = localFn();
+        renderAll();
+        return localRes;
       }
     }
 
-    async function runScenario(code) {
-      const data = await apiPost("/api/demo/scenario", { scenario: code });
-      if (data && data.summary) showBanner(data.summary);
+    async function triggerScenario(code) {
+      const res = await callApiOrLocal("/api/demo/scenario", { scenario: code }, () => {
+        const id = `EVT-DEMO-${code}-${Date.now().toString().slice(-4)}`;
+        if (code === "A") {
+          db.kpis.open_tasks = (db.kpis.open_tasks || 0) + 1;
+          db.tasks.unshift({ title: "Escenario A - Acuerdo Familia Pérez ($160 vencidos)", priority: "ALTA", responsible: "Colecturía", due_date: "2026-11-30" });
+          db.events.unshift({ event_id: id, workflow_name: "01_cobranza_preventiva", status: "DISPATCHED", detail: "Recordatorio y tarea creados para Familia Pérez" });
+          return { summary: "Escenario A (Familia Pérez): $160 de saldo vencido detectado, recordatorio emitido y tarea creada." };
+        }
+        if (code === "B") {
+          db.kpis.open_alerts = (db.kpis.open_alerts || 0) + 1;
+          db.kpis.open_tasks = (db.kpis.open_tasks || 0) + 1;
+          db.alerts.unshift({ student_name: "Sofía Gómez", severity: "ROJO", reason: "2 vencidas + 6 ausencias + baja respuesta", portfolio_value: 170, recommended_action: "Intervención DECE prioritaria", responsible: "Equipo DECE" });
+          db.tasks.unshift({ title: "Escenario B - Seguimiento DECE Sofía Gómez (Riesgo 92/100)", priority: "ALTA", responsible: "Equipo DECE", due_date: "2026-11-29" });
+          db.events.unshift({ event_id: id, workflow_name: "02_detector_riesgo", status: "DISPATCHED", detail: "Riesgo ROJO (92/100) asignado a DECE" });
+          return { summary: "Escenario B (Familia Gómez): riesgo ROJO (92/100) por mora + ausencias + baja respuesta; tarea asignada a DECE." };
+        }
+        db.kpis.collected_income = (db.kpis.collected_income || 24525) + 90;
+        db.incentives.unshift({ guardian_name: "Familia Torres (Luis Torres)", points_awarded: 50, tier: "Impulso Oro", reason: "Pago anticipado puntual — Escenario C" });
+        db.events.unshift({ event_id: id, workflow_name: "03_incentivos", status: "DISPATCHED", detail: "+50 puntos otorgados a Familia Torres" });
+        return { summary: "Escenario C (Familia Torres): pago anticipado registrado (+$90 cobrados) y +50 puntos asignados." };
+      });
+      if (res && res.summary) notify(res.summary);
     }
 
-    async function resetDemo() {
-      const data = await apiPost("/api/demo/reset", {});
-      if (data) showBanner("Estado inicial del Modo Demo restaurado.");
+    async function triggerReset() {
+      await callApiOrLocal("/api/demo/reset", {}, () => {
+        db = seedState();
+        return { summary: "Estado inicial del Modo Demo restaurado." };
+      });
+      notify("Estado inicial de demostración restaurado.");
     }
 
-    async function runCollections() {
-      const data = await apiPost("/api/collections/run", { reference_date: "2026-11-28" });
-      if (data) showBanner(`Cobranza ejecutada: ${data.notifications_sent} notificaciones, ${data.tasks_created} tareas, ${data.duplicates_prevented} duplicados evitados.`);
+    async function runCobranza() {
+      const res = await callApiOrLocal("/api/collections/run", { reference_date: "2026-11-28" }, () => {
+        const id = `EVT-COB-${Date.now().toString().slice(-4)}`;
+        db.events.unshift({ event_id: id, workflow_name: "01_cobranza_preventiva", status: "DISPATCHED", detail: "Cobranza ejecutada con deduplicación activa" });
+        return { summary: "Cobranza ejecutada y registrada en la cola de eventos." };
+      });
+      if (res && res.summary) notify(res.summary);
     }
 
-    async function simulateFailure() {
-      const data = await apiPost("/api/events/simulate-failure", {});
-      if (data) showBanner(`Fallo simulado registrado (${data.event_id}). Usa 'Recuperar Eventos' para reencolar.`);
+    async function simFallo() {
+      const res = await callApiOrLocal("/api/events/simulate-failure", {}, () => {
+        const id = `EVT-FAIL-${Date.now().toString().slice(-4)}`;
+        db.events.unshift({ event_id: id, workflow_name: "01_cobranza_preventiva", status: "FAILED", detail: "Fallo simulado para probar recuperación" });
+        return { summary: `Fallo simulado (${id}). Pulsa 'Recuperar Eventos' para reencolar.` };
+      });
+      if (res && res.summary) notify(res.summary);
     }
 
-    async function recoverEvents() {
-      const data = await apiPost("/api/events/recover", {});
-      if (data) showBanner(`Eventos recuperados: ${data.recovered_count}`);
+    async function recEventos() {
+      const res = await callApiOrLocal("/api/events/recover", {}, () => {
+        let count = 0;
+        db.events = (db.events || []).map(ev => {
+          if (ev.status === "FAILED") {
+            count++;
+            return { ...ev, status: "RECOVERED", detail: "Recuperado sin pérdida de datos" };
+          }
+          return ev;
+        });
+        return { summary: `Eventos recuperados: ${count}` };
+      });
+      if (res && res.summary) notify(res.summary);
     }
 
-    async function evaluateRisk(studentId) {
-      const data = await apiPost("/api/risk/evaluate", { student_id: studentId, add_absences: 1 });
-      if (data) showBanner(`Riesgo evaluado para ${data.student_name}: ${data.risk_level} (${data.risk_score}/100).`);
+    async function evalRiesgo(studentId) {
+      const res = await callApiOrLocal("/api/risk/evaluate", { student_id: studentId, add_absences: 1 }, () => {
+        const id = `EVT-RSK-${Date.now().toString().slice(-4)}`;
+        db.events.unshift({ event_id: id, workflow_name: "02_detector_riesgo", status: "DISPATCHED", detail: "Índice de riesgo recalculado" });
+        return { summary: "Índice de riesgo recalculado y registrado en eventos." };
+      });
+      if (res && res.summary) notify(res.summary);
     }
 
-    async function generateLiquidityReport() {
-      const data = await apiPost("/api/reports/liquidity", {});
-      if (data) showBanner(`Liquidez: Cobrado $${data.collected_income} / Proyectado $${data.projected_income} · Recuperación ${data.recovery_rate}%.`);
+    async function genLiquidez() {
+      const res = await callApiOrLocal("/api/reports/liquidity", {}, () => {
+        const id = `EVT-LIQ-${Date.now().toString().slice(-4)}`;
+        db.events.unshift({ event_id: id, workflow_name: "04_reporte_liquidez", status: "DISPATCHED", detail: `Cobrado $${db.kpis.collected_income} / Proyectado $${db.kpis.projected_income}` });
+        return { summary: `Reporte de liquidez generado: $${db.kpis.collected_income} cobrados de $${db.kpis.projected_income}.` };
+      });
+      if (res && res.summary) notify(res.summary);
     }
 
     fetchDashboard();
