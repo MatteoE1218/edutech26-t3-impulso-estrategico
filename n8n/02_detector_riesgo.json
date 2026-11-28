@@ -1,79 +1,201 @@
 {
-  "name": "EDUFLUJO 360 - 02 Detector de Riesgo",
   "nodes": [
     {
       "parameters": {
         "httpMethod": "POST",
         "path": "eduflujo-riesgo",
+        "responseMode": "lastNode",
         "options": {}
       },
-      "id": "wf02-wh",
-      "name": "Webhook Evento Riesgo",
+      "id": "0815d5ee-15ea-4946-a223-83e326045718",
+      "name": "Webhook Evento Pago o Asistencia",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        0,
-        0
-      ]
+        144,
+        80
+      ],
+      "webhookId": "c84cc832-097f-450c-9d0a-e19ab5c8c69d"
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://127.0.0.1:8123/api/risk/evaluate",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Secret",
+              "value": "eduflujo-local-secret-2026"
+            }
+          ]
+        },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{$json.body || $json}}",
+        "jsonBody": "={{ JSON.stringify({ student_id: Number(($json.body && $json.body.student_id) || $json.student_id || 2) }) }}",
         "options": {}
       },
-      "id": "wf02-eval",
-      "name": "Calcular Indice de Riesgo",
+      "id": "76e912ad-3708-458f-a4fb-63fb12dd095b",
+      "name": "Consultar Historial y Calcular Riesgo",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        260,
-        0
+        400,
+        80
       ],
       "onError": "continueErrorOutput"
     },
     {
       "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "string": [
+                  {
+                    "value1": "={{$json.risk_level}}",
+                    "operation": "equals",
+                    "value2": "ROJO"
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              }
+            },
+            {
+              "conditions": {
+                "string": [
+                  {
+                    "value1": "={{$json.risk_level}}",
+                    "operation": "equals",
+                    "value2": "AMARILLO"
+                  }
+                ],
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ace297de-7938-47d3-a1f0-321491efb5bc",
+      "name": "Switch Clasificar Alerta",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        672,
+        80
+      ]
+    },
+    {
+      "parameters": {
         "chatId": "7136508125",
-        "text": "=Alerta Riesgo EDUFLUJO 360: {{$json.student_name}} en nivel {{$json.risk_level}} ({{$json.risk_score}}/100) - {{$json.risk_factors}}.",
+        "text": "=Riesgo {{$json.risk_level}} ({{$json.risk_score}}/100): {{$json.student_name}} | Alerta {{$json.alert_created}} | Tarea {{$json.task_created}}.",
         "additionalFields": {}
       },
-      "id": "wf02-tg",
-      "name": "Notificar Responsable Riesgo",
+      "id": "e325ac2f-6d45-4247-a018-c556f10878ad",
+      "name": "Notificar Responsable Asignado",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        520,
+        928,
         0
       ],
+      "webhookId": "79f8de82-d848-4307-9249-7b3d77181829",
+      "credentials": {
+        "telegramApi": {
+          "id": "52S5OUy28Mg9Tx0q",
+          "name": "EDUFLUJO Bot Token"
+        }
+      },
       "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "error",
+              "value": "Fallo en WF02 Detector de Riesgo",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a87ebbd3-f735-4f56-8784-64ebbde4e6dd",
+      "name": "Error Detector de Riesgo",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        672,
+        240
+      ]
     }
   ],
   "connections": {
-    "Webhook Evento Riesgo": {
+    "Webhook Evento Pago o Asistencia": {
       "main": [
         [
           {
-            "node": "Calcular Indice de Riesgo",
+            "node": "Consultar Historial y Calcular Riesgo",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Calcular Indice de Riesgo": {
+    "Consultar Historial y Calcular Riesgo": {
       "main": [
         [
           {
-            "node": "Notificar Responsable Riesgo",
+            "node": "Switch Clasificar Alerta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error Detector de Riesgo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch Clasificar Alerta": {
+      "main": [
+        [
+          {
+            "node": "Notificar Responsable Asignado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notificar Responsable Asignado",
             "type": "main",
             "index": 0
           }
         ]
       ]
     }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "wf02-eduflujo360"
   }
 }

@@ -1,5 +1,4 @@
 {
-  "name": "EDUFLUJO 360 - 01 Cobranza Preventiva",
   "nodes": [
     {
       "parameters": {
@@ -12,8 +11,8 @@
           ]
         }
       },
-      "id": "wf01-trig",
-      "name": "Schedule Trigger Cobranza",
+      "id": "44f06e7a-4083-4105-8fb8-8ed45352a29d",
+      "name": "Schedule Trigger o Webhook",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
@@ -26,12 +25,12 @@
         "url": "http://127.0.0.1:8123/api/invoices",
         "options": {}
       },
-      "id": "wf01-inv",
+      "id": "4de1236a-4dbb-44d3-93f4-d00d34ff6771",
       "name": "Consultar Vencimientos",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        240,
+        224,
         80
       ],
       "onError": "continueErrorOutput"
@@ -51,15 +50,15 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\"reference_date\": \"2026-11-28\"}",
+        "jsonBody": "{\"reference_date\": \"2026-11-27\"}",
         "options": {}
       },
-      "id": "wf01-run",
+      "id": "4cce8018-2c0d-415c-b3a9-306a366c3919",
       "name": "Evaluar Estados y Generar Recordatorios",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        480,
+        464,
         48
       ],
       "onError": "continueErrorOutput"
@@ -73,32 +72,47 @@
               "operation": "larger",
               "value2": 0
             }
-          ]
-        }
+          ],
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
       },
-      "id": "wf01-if",
+      "id": "35f954fb-2e16-4078-880e-f25a6975d41c",
       "name": "IF Hay Notificaciones",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        720,
+        704,
         48
       ]
     },
     {
       "parameters": {
         "chatId": "7136508125",
-        "text": "=EDUFLUJO 360 WF01: {{$json.notifications_sent}} recordatorios, {{$json.tasks_created}} tareas, {{$json.duplicates_prevented}} duplicados evitados.",
+        "text": "=EDUFLUJO 360 WF01: {{$json.notifications_sent || 0}} recordatorios Gmail, {{$json.tasks_created || 0}} tareas, {{$json.duplicates_prevented || 0}} duplicados evitados.",
         "additionalFields": {}
       },
-      "id": "wf01-tg",
+      "id": "fc1cdc1c-ef27-41cb-81e6-fe556e44f66a",
       "name": "Notificar Telegram Opcional",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        960,
+        944,
         0
       ],
+      "webhookId": "e864067a-3ce9-431d-9411-e363ecd21847",
+      "credentials": {
+        "telegramApi": {
+          "id": "52S5OUy28Mg9Tx0q",
+          "name": "EDUFLUJO Bot Token"
+        }
+      },
       "continueOnFail": true
     },
     {
@@ -107,24 +121,25 @@
           "assignments": [
             {
               "name": "error",
-              "value": "Error en WF01 Cobranza Preventiva",
+              "value": "Error al ejecutar WF01 Cobranza Preventiva",
               "type": "string"
             }
           ]
-        }
+        },
+        "options": {}
       },
-      "id": "wf01-err",
-      "name": "Registrar Error de Ejecucion",
+      "id": "1cb845e0-4095-4468-957d-ce7bb7acdc7b",
+      "name": "Registrar Error de Ejecución",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        720,
+        704,
         224
       ]
     }
   ],
   "connections": {
-    "Schedule Trigger Cobranza": {
+    "Schedule Trigger o Webhook": {
       "main": [
         [
           {
@@ -146,7 +161,7 @@
         ],
         [
           {
-            "node": "Registrar Error de Ejecucion",
+            "node": "Registrar Error de Ejecución",
             "type": "main",
             "index": 0
           }
@@ -164,7 +179,7 @@
         ],
         [
           {
-            "node": "Registrar Error de Ejecucion",
+            "node": "Registrar Error de Ejecución",
             "type": "main",
             "index": 0
           }
@@ -182,5 +197,10 @@
         ]
       ]
     }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "wf01-eduflujo360"
   }
 }

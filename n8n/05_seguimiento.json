@@ -1,5 +1,4 @@
 {
-  "name": "EDUFLUJO 360 - 05 Seguimiento Administrativo",
   "nodes": [
     {
       "parameters": {
@@ -12,28 +11,37 @@
           ]
         }
       },
-      "id": "wf05-trig",
+      "id": "eb3dfb66-2f6d-4132-8ce2-991a528004d5",
       "name": "Schedule Trigger Seguimiento",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        0,
-        0
+        32,
+        16
       ]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://127.0.0.1:8123/api/tasks/overdue-followups",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Secret",
+              "value": "eduflujo-local-secret-2026"
+            }
+          ]
+        },
         "options": {}
       },
-      "id": "wf05-tsk",
+      "id": "af58ac76-ac08-464f-ae9e-8cc96a609ce4",
       "name": "Consultar y Priorizar Tareas Abiertas",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        260,
-        0
+        288,
+        16
       ],
       "onError": "continueErrorOutput"
     },
@@ -46,16 +54,24 @@
               "operation": "larger",
               "value2": 0
             }
-          ]
-        }
+          ],
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
       },
-      "id": "wf05-if",
+      "id": "ea662dd2-6ec9-45e4-be08-d97b64e6fea8",
       "name": "IF Tareas Abiertas",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        500,
-        0
+        528,
+        16
       ]
     },
     {
@@ -64,15 +80,44 @@
         "text": "=Seguimiento EDUFLUJO 360: {{$json.open_tasks_count}} tareas abiertas priorizadas.",
         "additionalFields": {}
       },
-      "id": "wf05-tg",
+      "id": "bfe457e6-d4a6-4982-bef4-bff5148f5b77",
       "name": "Notificar Responsables",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        740,
-        0
+        768,
+        16
       ],
+      "webhookId": "ab88628e-2b40-4d40-9735-741c02dad0d4",
+      "credentials": {
+        "telegramApi": {
+          "id": "52S5OUy28Mg9Tx0q",
+          "name": "EDUFLUJO Bot Token"
+        }
+      },
       "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "error",
+              "value": "Fallo al consultar tareas abiertas en backend 8123",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a4b8511e-0b75-4fb4-8dc3-0a7aa724291f",
+      "name": "Error Seguimiento Tareas",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        528,
+        224
+      ]
     }
   ],
   "connections": {
@@ -95,6 +140,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Error Seguimiento Tareas",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -109,5 +161,10 @@
         ]
       ]
     }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "wf05-eduflujo360"
   }
 }
