@@ -1,6 +1,6 @@
 # EDUFLUJO 360 — Liquidez, Cobranza Preventiva y Retención Estudiantil
 
-**Hackathon EdTech Eight Academy by n8n · Track T3** · **Equipo Impulso Estratégico** (Matteo, Miguel, Carlos, Alysson, David).  
+**Hackathon EdTech Eight Academy by n8n · Track T3** · **Equipo Impulso Estratégico** (Matteo, Miguel, Carlos, Alysson).  
 > *«Cada pensión cuenta. Cada alerta importa. Cada estudiante permanece».*
 
 ---
