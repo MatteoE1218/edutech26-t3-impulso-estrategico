@@ -1,7 +1,7 @@
 # Problema — EDUFLUJO 360
 
-Gestion reactiva de pensiones, conciliacion manual y deteccion tardia de riesgo estudiantil en instituciones educativas.
+Gestión reactiva y manual de pensiones, baja visibilidad de liquidez y desconexión entre morosidad, ausencias y riesgo estudiantil.
 
 ## Alcance Negativo
-- No reemplaza contabilidad tributaria ni nomina docente.
-- No sustituye sistemas ERP institucionales ni pasarelas bancarias en produccion.
+- No cubre contabilidad tributaria ni nómina docente.
+- No sustituye pasarelas bancarias en producción ni sistemas ERP institucionales.

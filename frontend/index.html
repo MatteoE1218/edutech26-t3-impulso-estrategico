@@ -3,18 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EDUFLUJO 360 — Centro Financiero &amp; Operativo</title>
+  <title>EDUFLUJO 360 — Gestión Preventiva de Pensiones y Liquidez</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    :root {
-      --bg-base: #070B14;
-      --bg-panel: rgba(15, 23, 42, 0.78);
-      --bg-card: #FFFFFF;
-      --accent-mint: #10B981;
-      --accent-indigo: #4F46E5;
-      --accent-amber: #F59E0B;
-      --accent-rose: #E11D48;
-    }
     body {
       background:
         radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.08), transparent 34%),
@@ -64,7 +55,6 @@
 </head>
 <body class="min-h-screen flex p-3 sm:p-4 gap-4">
 
-  <!-- Barra Lateral Dinámica Flotante -->
   <aside id="rail" class="w-64 shrink-0 glass-dark text-slate-300 rounded-2xl border border-slate-800/90 flex flex-col justify-between transition-all duration-200 shadow-2xl select-none">
     <div>
       <div class="px-4 py-4 border-b border-slate-800/80 flex items-center justify-between gap-2">
@@ -151,7 +141,7 @@
     <div class="p-3 m-3 rounded-xl bg-slate-900/90 border border-slate-800 text-xs">
       <div class="flex items-center justify-between gap-2">
         <span class="flex items-center gap-2 min-w-0">
-          <span id="status-pulse" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0 animate-pulse"></span>
+          <span id="status-pulse" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
           <span id="status-text" class="rail-text text-slate-200 font-medium truncate">Sistema Listo</span>
         </span>
         <button onclick="fetchDashboard()" class="rail-meta text-[11px] text-emerald-400 hover:underline">Sync</button>
@@ -159,9 +149,7 @@
     </div>
   </aside>
 
-  <!-- Lienzo Principal -->
   <div class="flex-1 flex flex-col gap-4 min-w-0">
-    <!-- Barra Superior con Búsqueda y Acción Demo -->
     <header class="elevated-card rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
         <h1 id="view-heading" class="text-lg font-bold tracking-tight text-slate-900 truncate">Resumen Ejecutivo</h1>
@@ -179,7 +167,6 @@
       </div>
     </header>
 
-    <!-- Hero Operativo con Disparadores de Escenario -->
     <section class="rounded-2xl bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950 text-white p-5 sm:p-6 shadow-xl border border-slate-800 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
       <div class="space-y-1">
         <div class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-400">
@@ -207,16 +194,13 @@
       </div>
     </section>
 
-    <!-- Aviso de Resultado -->
     <div id="toast-bar" class="hidden rounded-2xl border px-4 py-3 text-sm font-medium flex items-center justify-between bg-emerald-50 border-emerald-200 text-emerald-950 shadow-sm">
       <span id="toast-msg">Actualizado.</span>
       <button onclick="document.getElementById('toast-bar').classList.add('hidden')" class="text-xs font-bold underline ml-4">Ocultar</button>
     </div>
 
-    <!-- KPIs con Barra de Progreso -->
     <section id="kpi-cards" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5"></section>
 
-    <!-- VISTA RESUMEN -->
     <section id="sec-resumen" class="grid grid-cols-1 xl:grid-cols-3 gap-5">
       <div class="xl:col-span-2 elevated-card rounded-2xl p-5">
         <div class="flex items-center justify-between mb-4">
@@ -254,7 +238,6 @@
       </div>
     </section>
 
-    <!-- VISTA COBRANZA Y N8N -->
     <section id="sec-cobranza" class="hidden space-y-5">
       <div class="elevated-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -294,7 +277,6 @@
       </div>
     </section>
 
-    <!-- VISTA RIESGO Y TAREAS -->
     <section id="sec-riesgo" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-5">
       <div class="elevated-card rounded-2xl p-5">
         <div class="flex items-center justify-between mb-3">
@@ -309,7 +291,6 @@
       </div>
     </section>
 
-    <!-- VISTA FAMILIAS -->
     <section id="sec-familias" class="hidden elevated-card rounded-2xl p-5">
       <h3 class="text-base font-bold text-slate-900 mb-3">Directorio de Familias y Estudiantes</h3>
       <div class="overflow-x-auto">
@@ -329,7 +310,6 @@
       </div>
     </section>
 
-    <!-- VISTA INCENTIVOS Y REPORTES -->
     <section id="sec-incentivos" class="hidden space-y-5">
       <div class="elevated-card rounded-2xl p-5 flex items-center justify-between gap-3">
         <div>
@@ -350,7 +330,6 @@
       </div>
     </section>
 
-    <!-- VISTA MODO DEMO -->
     <section id="sec-demo" class="hidden elevated-card rounded-2xl p-6 space-y-5">
       <div>
         <h3 class="text-lg font-bold text-slate-900">Guía Interactiva de Escenarios Demo</h3>
@@ -439,7 +418,7 @@
           { guardian_name: "Familia Torres (Luis Torres)", points_awarded: 150, tier: "Impulso Plata", reason: "3 pagos puntuales consecutivos" }
         ],
         audit_logs: [
-          { action: "UI_READY", entity: "DASHBOARD", detail: "Interfaz elevada cargada", created_at: "2026-11-28 12:25:00" }
+          { action: "UI_READY", entity: "DASHBOARD", detail: "Interfaz elevada cargada", created_at: "2026-11-28 12:30:00" }
         ],
         students: [
           { code: "EST-001", full_name: "Mateo Perez", course_name: "2.o Basico", guardian_name: "Familia Perez", risk_score: 58, risk_level: "AMARILLO", points: 60 },
