@@ -1,58 +1,41 @@
 {
-  "id": "eduflujo-wf03",
-  "name": "EDUFLUJO 360 - 03 Incentivos",
+  "name": "EDUFLUJO 360 - 03 Incentivos Puntualidad",
   "nodes": [
     {
-      "id": "1",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "eduflujo-pago",
+        "options": {}
+      },
+      "id": "wf03-wh",
       "name": "Webhook de Pago",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        160,
-        300
-      ],
-      "parameters": {
-        "path": "eduflujo-pago",
-        "httpMethod": "POST",
-        "responseMode": "lastNode"
-      }
+        0,
+        0
+      ]
     },
     {
-      "id": "2",
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8123/api/payments",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{$json.body || $json}}",
+        "options": {}
+      },
+      "id": "wf03-pay",
       "name": "Validar Pago y Asignar Puntos",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        420,
-        300
+        260,
+        0
       ],
-      "onError": "continueErrorOutput",
-      "parameters": {
-        "method": "POST",
-        "url": "http://localhost:5000/api/payments",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "X-N8N-Secret",
-              "value": "={{$env.N8N_WEBHOOK_SECRET || 'eduflujo-local-secret-2026'}}"
-            }
-          ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{JSON.stringify($json.body)}}"
-      }
+      "onError": "continueErrorOutput"
     },
     {
-      "id": "3",
-      "name": "IF Puntual",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2,
-      "position": [
-        680,
-        300
-      ],
       "parameters": {
         "conditions": {
           "boolean": [
@@ -62,28 +45,31 @@
             }
           ]
         }
-      }
+      },
+      "id": "wf03-if",
+      "name": "IF Puntual",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        500,
+        0
+      ]
     },
     {
-      "id": "4",
+      "parameters": {
+        "chatId": "7136508125",
+        "text": "=Incentivo EDUFLUJO 360: {{$json.incentive.guardian}} +{{$json.incentive.points_awarded}} pts ({{$json.incentive.tier}}).",
+        "additionalFields": {}
+      },
+      "id": "wf03-tg",
       "name": "Notificar Reconocimiento",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        920,
-        260
+        740,
+        0
       ],
-      "continueOnFail": true,
-      "credentials": {
-        "telegramApi": {
-          "id": "CONFIGURAR_TELEGRAM_CREDENTIAL",
-          "name": "Telegram Bot EDUFLUJO 360"
-        }
-      },
-      "parameters": {
-        "chatId": "={{$env.TELEGRAM_CHAT_ID}}",
-        "text": "=Incentivo EDUFLUJO 360: {{$json.incentive.guardian}} +{{$json.incentive.points_awarded}} pts ({{$json.incentive.tier}})."
-      }
+      "continueOnFail": true
     }
   ],
   "connections": {
@@ -117,19 +103,8 @@
             "type": "main",
             "index": 0
           }
-        ],
-        []
+        ]
       ]
     }
-  },
-  "active": false,
-  "settings": {
-    "executionOrder": "v1",
-    "saveManualExecutions": true
-  },
-  "tags": [
-    "EDUFLUJO360",
-    "EdTech2026",
-    "TrackT3"
-  ]
+  }
 }

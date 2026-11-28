@@ -1,16 +1,7 @@
 {
-  "id": "eduflujo-wf05",
   "name": "EDUFLUJO 360 - 05 Seguimiento Administrativo",
   "nodes": [
     {
-      "id": "1",
-      "name": "Schedule Trigger Seguimiento",
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "position": [
-        160,
-        300
-      ],
       "parameters": {
         "rule": {
           "interval": [
@@ -20,32 +11,33 @@
             }
           ]
         }
-      }
+      },
+      "id": "wf05-trig",
+      "name": "Schedule Trigger Seguimiento",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
     },
     {
-      "id": "2",
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8123/api/tasks/overdue-followups",
+        "options": {}
+      },
+      "id": "wf05-tsk",
       "name": "Consultar y Priorizar Tareas Abiertas",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        420,
-        300
+        260,
+        0
       ],
-      "onError": "continueErrorOutput",
-      "parameters": {
-        "method": "POST",
-        "url": "http://localhost:5000/api/tasks/overdue-followups"
-      }
+      "onError": "continueErrorOutput"
     },
     {
-      "id": "3",
-      "name": "IF Tareas Abiertas",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2,
-      "position": [
-        660,
-        300
-      ],
       "parameters": {
         "conditions": {
           "number": [
@@ -56,28 +48,31 @@
             }
           ]
         }
-      }
+      },
+      "id": "wf05-if",
+      "name": "IF Tareas Abiertas",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        500,
+        0
+      ]
     },
     {
-      "id": "4",
+      "parameters": {
+        "chatId": "7136508125",
+        "text": "=Seguimiento EDUFLUJO 360: {{$json.open_tasks_count}} tareas abiertas priorizadas.",
+        "additionalFields": {}
+      },
+      "id": "wf05-tg",
       "name": "Notificar Responsables",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        900,
-        300
+        740,
+        0
       ],
-      "continueOnFail": true,
-      "credentials": {
-        "telegramApi": {
-          "id": "CONFIGURAR_TELEGRAM_CREDENTIAL",
-          "name": "Telegram Bot EDUFLUJO 360"
-        }
-      },
-      "parameters": {
-        "chatId": "={{$env.TELEGRAM_CHAT_ID}}",
-        "text": "=Seguimiento EDUFLUJO 360: {{$json.open_tasks_count}} tareas abiertas priorizadas."
-      }
+      "continueOnFail": true
     }
   ],
   "connections": {
@@ -111,19 +106,8 @@
             "type": "main",
             "index": 0
           }
-        ],
-        []
+        ]
       ]
     }
-  },
-  "active": false,
-  "settings": {
-    "executionOrder": "v1",
-    "saveManualExecutions": true
-  },
-  "tags": [
-    "EDUFLUJO360",
-    "EdTech2026",
-    "TrackT3"
-  ]
+  }
 }

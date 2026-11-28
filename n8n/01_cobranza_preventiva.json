@@ -1,16 +1,7 @@
 {
-  "id": "eduflujo-wf01",
   "name": "EDUFLUJO 360 - 01 Cobranza Preventiva",
   "nodes": [
     {
-      "id": "1",
-      "name": "Schedule Trigger o Webhook",
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "position": [
-        160,
-        300
-      ],
       "parameters": {
         "rule": {
           "interval": [
@@ -20,59 +11,60 @@
             }
           ]
         }
-      }
+      },
+      "id": "wf01-trig",
+      "name": "Schedule Trigger Cobranza",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        80
+      ]
     },
     {
-      "id": "2",
+      "parameters": {
+        "url": "http://127.0.0.1:8123/api/invoices",
+        "options": {}
+      },
+      "id": "wf01-inv",
       "name": "Consultar Vencimientos",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        380,
-        300
+        240,
+        80
       ],
-      "onError": "continueErrorOutput",
-      "parameters": {
-        "method": "GET",
-        "url": "={{$env.N8N_BASE_URL ? 'http://localhost:5000' : 'http://localhost:5000'}}/api/invoices"
-      }
+      "onError": "continueErrorOutput"
     },
     {
-      "id": "3",
-      "name": "Evaluar Estados y Generar Recordatorios",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        620,
-        260
-      ],
-      "onError": "continueErrorOutput",
       "parameters": {
         "method": "POST",
-        "url": "http://localhost:5000/api/collections/run",
+        "url": "http://127.0.0.1:8123/api/collections/run",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
               "name": "X-N8N-Secret",
-              "value": "={{$env.N8N_WEBHOOK_SECRET || 'eduflujo-local-secret-2026'}}"
+              "value": "eduflujo-local-secret-2026"
             }
           ]
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\"reference_date\": \"2026-11-27\"}"
-      }
+        "jsonBody": "{\"reference_date\": \"2026-11-28\"}",
+        "options": {}
+      },
+      "id": "wf01-run",
+      "name": "Evaluar Estados y Generar Recordatorios",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        48
+      ],
+      "onError": "continueErrorOutput"
     },
     {
-      "id": "4",
-      "name": "IF Hay Notificaciones",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2,
-      "position": [
-        860,
-        260
-      ],
       "parameters": {
         "conditions": {
           "number": [
@@ -83,53 +75,56 @@
             }
           ]
         }
-      }
+      },
+      "id": "wf01-if",
+      "name": "IF Hay Notificaciones",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        720,
+        48
+      ]
     },
     {
-      "id": "5",
+      "parameters": {
+        "chatId": "7136508125",
+        "text": "=EDUFLUJO 360 WF01: {{$json.notifications_sent}} recordatorios, {{$json.tasks_created}} tareas, {{$json.duplicates_prevented}} duplicados evitados.",
+        "additionalFields": {}
+      },
+      "id": "wf01-tg",
       "name": "Notificar Telegram Opcional",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1100,
-        220
+        960,
+        0
       ],
-      "continueOnFail": true,
-      "credentials": {
-        "telegramApi": {
-          "id": "CONFIGURAR_TELEGRAM_CREDENTIAL",
-          "name": "Telegram Bot EDUFLUJO 360"
-        }
-      },
-      "parameters": {
-        "chatId": "={{$env.TELEGRAM_CHAT_ID}}",
-        "text": "=EDUFLUJO 360 WF01: {{$json.notifications_sent}} recordatorios, {{$json.tasks_created}} tareas, {{$json.duplicates_prevented}} duplicados evitados."
-      }
+      "continueOnFail": true
     },
     {
-      "id": "6",
-      "name": "Registrar Error de Ejecución",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        860,
-        440
-      ],
       "parameters": {
         "assignments": {
           "assignments": [
             {
               "name": "error",
-              "value": "Error al ejecutar WF01 Cobranza Preventiva",
+              "value": "Error en WF01 Cobranza Preventiva",
               "type": "string"
             }
           ]
         }
-      }
+      },
+      "id": "wf01-err",
+      "name": "Registrar Error de Ejecucion",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        224
+      ]
     }
   ],
   "connections": {
-    "Schedule Trigger o Webhook": {
+    "Schedule Trigger Cobranza": {
       "main": [
         [
           {
@@ -151,7 +146,7 @@
         ],
         [
           {
-            "node": "Registrar Error de Ejecución",
+            "node": "Registrar Error de Ejecucion",
             "type": "main",
             "index": 0
           }
@@ -169,7 +164,7 @@
         ],
         [
           {
-            "node": "Registrar Error de Ejecución",
+            "node": "Registrar Error de Ejecucion",
             "type": "main",
             "index": 0
           }
@@ -184,19 +179,8 @@
             "type": "main",
             "index": 0
           }
-        ],
-        []
+        ]
       ]
     }
-  },
-  "active": false,
-  "settings": {
-    "executionOrder": "v1",
-    "saveManualExecutions": true
-  },
-  "tags": [
-    "EDUFLUJO360",
-    "EdTech2026",
-    "TrackT3"
-  ]
+  }
 }
