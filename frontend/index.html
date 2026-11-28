@@ -1057,8 +1057,491 @@
       loadDashboard();
     }
 
+
+    // =========================================================================
+    // ADAPTADOR DUAL: BACKEND REAL (PYTHON/SQLITE/N8N) + FALLBACK NETLIFY LIVE
+    // =========================================================================
+    let BACKEND_ONLINE = false;
+
+    const LOCAL_KEY = "eduflujo360_netlify_state_v1";
+
+    function buildInitialLocalState() {
+      const courses = [
+        { id: 1, code: "1EGB", name: "1.º EGB - Preparatoria", level: "Básica Elemental", monthly_fee: 75 },
+        { id: 2, code: "2EGB", name: "2.º EGB - Elemental A", level: "Básica Elemental", monthly_fee: 75 },
+        { id: 3, code: "3EGB", name: "3.º EGB - Elemental B", level: "Básica Elemental", monthly_fee: 75 },
+        { id: 4, code: "4EGB", name: "4.º EGB - Elemental C", level: "Básica Elemental", monthly_fee: 80 },
+        { id: 5, code: "5EGB", name: "5.º EGB - Media A", level: "Básica Media", monthly_fee: 80 },
+        { id: 6, code: "6EGB", name: "6.º EGB - Media B", level: "Básica Media", monthly_fee: 80 },
+        { id: 7, code: "7EGB", name: "7.º EGB - Media C", level: "Básica Media", monthly_fee: 85 },
+        { id: 8, code: "8EGB", name: "8.º EGB - Superior A", level: "Básica Superior", monthly_fee: 85 },
+        { id: 9, code: "9EGB", name: "9.º EGB - Superior B", level: "Básica Superior", monthly_fee: 90 },
+        { id: 10, code: "1BGU", name: "1.º BGU - Bachillerato", level: "Bachillerato", monthly_fee: 95 }
+      ];
+      const fNames = ["Sofía","Mateo","Valentina","Sebastián","Camila","Nicolás","Isabella","Alejandro","Luciana","Daniel","Martina","Gabriel","Emilia","Samuel","Victoria"];
+      const lNames = ["Pérez","Gómez","Torres","Rodríguez","López","Martínez","González","Sánchez","Ramírez","Cruz","Flores","Reyes","Morales","Ortiz","Castillo"];
+
+      const guardians = [
+        { id: 1, code: "REP-001", full_name: "Roberto Pérez Andrade (DEMO Escenario A)", national_id: "1710000001", email: "roberto.perez@demo.edu.ec", phone: "0990000001", response_rate: 0.65, activity_score: 0.80, points: 0, consecutive_on_time: 0, recognition_tier: "ESTÁNDAR" },
+        { id: 2, code: "REP-002", full_name: "Lucía Gómez Cevallos (DEMO Escenario B)", national_id: "1710000002", email: "lucia.gomez@demo.edu.ec", phone: "0990000002", response_rate: 0.15, activity_score: 0.25, points: 0, consecutive_on_time: 0, recognition_tier: "ESTÁNDAR" },
+        { id: 3, code: "REP-003", full_name: "Andrés Torres Villacís (DEMO Escenario C)", national_id: "1710000003", email: "andres.torres@demo.edu.ec", phone: "0990000003", response_rate: 1.00, activity_score: 1.00, points: 150, consecutive_on_time: 3, recognition_tier: "DESTACADO" }
+      ];
+      for (let i = 4; i <= 120; i++) {
+        const punctual = i <= 23;
+        const late = i > 23 && i <= 38;
+        guardians.push({
+          id: i,
+          code: `REP-${String(i).padStart(3,"0")}`,
+          full_name: `${fNames[i % fNames.length]} ${lNames[(i*3) % lNames.length]} (DEMO)`,
+          national_id: `17${10000000 + i}`,
+          email: `rep${String(i).padStart(3,"0")}@demo.edu.ec`,
+          phone: `099${1000000 + i}`,
+          response_rate: punctual ? 0.98 : (late ? 0.35 : 0.85),
+          activity_score: punctual ? 0.95 : (late ? 0.45 : 0.85),
+          points: punctual ? 150 : (i % 3 === 0 ? 50 : 0),
+          consecutive_on_time: punctual ? 3 : (i % 3 === 0 ? 1 : 0),
+          recognition_tier: punctual ? "DESTACADO" : "ESTÁNDAR"
+        });
+      }
+
+      const students = [
+        { id: 1, code: "EST-001", full_name: "Mateo Pérez Ríos (DEMO)", national_id: "1750000001", course_id: 4, guardian_id: 1, absences: 1, risk_score: 56, risk_level: "AMARILLO", risk_factors: ["2 mensualidad(es) vencida(s) ($160.00)"] },
+        { id: 2, code: "EST-002", full_name: "Valeria Gómez Paredes (DEMO)", national_id: "1750000002", course_id: 8, guardian_id: 2, absences: 5, risk_score: 96, risk_level: "ROJO", risk_factors: ["2 mensualidad(es) vencida(s) ($170.00)", "5 ausencias registradas", "Baja tasa de respuesta a recordatorios"] },
+        { id: 3, code: "EST-003", full_name: "Sofía Torres Molina (DEMO)", national_id: "1750000003", course_id: 6, guardian_id: 3, absences: 0, risk_score: 0, risk_level: "VERDE", risk_factors: ["Sin señales críticas de riesgo financiero o asistencia"] }
+      ];
+      for (let s = 4; s <= 150; s++) {
+        const gId = s <= 120 ? s : ((s % 117) + 4);
+        const cId = ((s - 1) % 10) + 1;
+        const isLate = s >= 4 && s <= 18;
+        const isHighRisk = s >= 19 && s <= 23;
+        const isAbs = s >= 24 && s <= 28;
+        let rScore = 5, rLevel = "VERDE", rFactors = ["Sin señales críticas de riesgo financiero o asistencia"], abs = 0;
+        if (isHighRisk) { rScore = 84; rLevel = "ROJO"; abs = 5; rFactors = ["2 mensualidades vencidas", "5 ausencias registradas"]; }
+        else if (isLate) { rScore = 46; rLevel = "AMARILLO"; abs = 2; rFactors = ["Mensualidad vencida en seguimiento"]; }
+        else if (isAbs) { rScore = 36; rLevel = "AMARILLO"; abs = 4; rFactors = ["4 ausencias registradas"]; }
+        students.push({
+          id: s,
+          code: `EST-${String(s).padStart(3,"0")}`,
+          full_name: `${fNames[(s*2) % fNames.length]} ${lNames[(s*5) % lNames.length]} (DEMO)`,
+          national_id: `175${1000000 + s}`,
+          course_id: cId,
+          guardian_id: gId,
+          absences: abs,
+          risk_score: rScore,
+          risk_level: rLevel,
+          risk_factors: rFactors
+        });
+      }
+
+      const invoices = [];
+      let invId = 1;
+      const months = [
+        { m: "2026-09", c: "Pensión Septiembre 2026", d: "2026-09-05" },
+        { m: "2026-10", c: "Pensión Octubre 2026", d: "2026-10-05" },
+        { m: "2026-11", c: "Pensión Noviembre 2026", d: "2026-11-30" }
+      ];
+      students.forEach(st => {
+        const fee = courses.find(c => c.id === st.course_id).monthly_fee;
+        let sts = ["PAGADO", "PAGADO", "PENDIENTE"];
+        if (st.id === 1 || st.id === 2 || (st.id >= 4 && st.id <= 23)) sts = ["VENCIDO", "VENCIDO", "PENDIENTE"];
+        else if (st.id === 3 || (st.id >= 29 && st.id <= 48)) sts = ["PAGADO", "PAGADO", "PAGADO"];
+        else if (st.id % 5 === 0) sts = ["PAGADO", "PARCIAL", "PENDIENTE"];
+
+        months.forEach((mo, idx) => {
+          const status = sts[idx];
+          const paid = status === "PAGADO" ? fee : (status === "PARCIAL" ? fee / 2 : 0);
+          const balance = Number((fee - paid).toFixed(2));
+          invoices.push({
+            id: invId,
+            code: `PEN-${String(invId).padStart(4,"0")}`,
+            student_id: st.id,
+            guardian_id: st.guardian_id,
+            billing_month: mo.m,
+            concept: mo.c,
+            amount: fee,
+            paid_amount: paid,
+            balance,
+            due_date: mo.d,
+            status
+          });
+          invId++;
+        });
+      });
+
+      const alerts = [];
+      const tasks = [];
+      let aIdx = 1;
+      students.filter(s => s.risk_level !== "VERDE" && s.id > 2).slice(0, 15).forEach(st => {
+        const code = `ALT-${String(aIdx).padStart(3,"0")}`;
+        const tCode = `TSK-${String(aIdx).padStart(3,"0")}`;
+        const debt = invoices.filter(i => i.student_id === st.id && i.status !== "PAGADO").reduce((acc, x) => acc + x.balance, 0);
+        const assignee = st.risk_level === "ROJO" ? "Psic. Carlos Benítez (DECE)" : "Lic. Andrea Morales (Colecturía)";
+        const action = st.risk_level === "ROJO" ? "Priorizar contacto personalizado y acompañamiento DECE + Colecturía" : "Recordatorio preventivo y revisión de asistencia";
+        alerts.push({
+          id: aIdx, code, student_id: st.id, guardian_id: st.guardian_id,
+          risk_score: st.risk_score, risk_level: st.risk_level, factors: st.risk_factors,
+          portfolio_value: debt, recommended_action: action, assigned_to: assignee, due_date: "2026-11-30", status: "ABIERTA"
+        });
+        tasks.push({
+          id: aIdx, code: tCode, student_id: st.id, guardian_id: st.guardian_id,
+          title: `Seguimiento preventivo - ${st.full_name}`, priority: st.risk_level === "ROJO" ? "CRITICA" : "ALTA",
+          assigned_to: assignee, due_date: "2026-11-30", status: "PENDIENTE", outcome: ""
+        });
+        aIdx++;
+      });
+
+      const incentives = guardians.filter(g => g.points >= 150).slice(0, 15).map((g, idx) => ({
+        id: idx + 1, guardian_id: g.id, points_awarded: 150, category: "Reconocimiento Especial",
+        benefit_name: "Reconocimiento por Cumplimiento Puntual (3 pagos)", approval_status: "APROBADO"
+      }));
+
+      return {
+        courses, guardians, students, invoices, alerts, tasks, incentives,
+        notifications: [],
+        events: [],
+        interviews: [{
+          institution: "Institución Privada Referencial (DEMO)", role_title: "Responsable Administrativo-Financiero",
+          interview_date: "2026-11-27", evidence_type: "HIPOTESIS_PENDIENTE_VALIDACION",
+          identified_problem: "Control manual de pensiones y falta de cruce con ausencias",
+          current_method: "Hojas de cálculo y mensajes manuales", time_spent: "15-18 horas semanales",
+          priority_need: "Automatizar recordatorios con deduplicación y centralizar seguimiento"
+        }],
+        rules: [
+          { key: "reminder_days_before", value: "3", description: "Días antes del vencimiento para recordatorio preventivo" },
+          { key: "reminder_days_after_1", value: "3", description: "Días después del vencimiento para seguimiento pendiente" },
+          { key: "priority_task_days", value: "7", description: "Días de atraso para crear tarea prioritaria" },
+          { key: "escalation_days", value: "15", description: "Días de atraso para escalar seguimiento administrativo" },
+          { key: "points_on_time", value: "50", description: "Puntos otorgados por pago puntual" }
+        ],
+        audit: [{ created_at: "2026-11-27 18:00:00", actor: "SYSTEM_DEMO", action: "INIT_WEB_DEMO", entity: "state", details: "Entorno simulado listo (150 estudiantes, 120 representantes)" }]
+      };
+    }
+
+    function getLocalState() {
+      const raw = localStorage.getItem(LOCAL_KEY);
+      if (!raw) {
+        const init = buildInitialLocalState();
+        localStorage.setItem(LOCAL_KEY, JSON.stringify(init));
+        return init;
+      }
+      return JSON.parse(raw);
+    }
+
+    function saveLocalState(st) {
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(st));
+    }
+
+    async function localApiRouter(url, options = {}) {
+      const method = (options.method || "GET").toUpperCase();
+      const body = options.body ? JSON.parse(options.body) : {};
+      const parsed = new URL(url, window.location.origin);
+      const path = parsed.pathname;
+      const st = getLocalState();
+
+      if (path === "/api/courses") return st.courses;
+
+      if (path === "/api/students") {
+        if (method === "POST") {
+          const nextId = st.students.length + 1;
+          const item = { id: nextId, code: `EST-${String(nextId).padStart(3,"0")}`, full_name: body.full_name, national_id: body.national_id, course_id: Number(body.course_id), guardian_id: Number(body.guardian_id), absences: 0, risk_score: 0, risk_level: "VERDE", risk_factors: ["Sin señales críticas"] };
+          st.students.push(item);
+          st.audit.unshift({ created_at: new Date().toISOString().slice(0,19).replace("T"," "), actor: "ADMIN", action: "CREATE_STUDENT", entity: item.code, details: item.full_name });
+          saveLocalState(st);
+          return item;
+        }
+        const q = (parsed.searchParams.get("q") || "").toLowerCase();
+        const rl = parsed.searchParams.get("risk_level") || "";
+        return st.students.map(s => {
+          const c = st.courses.find(x => x.id === s.course_id) || {};
+          const g = st.guardians.find(x => x.id === s.guardian_id) || {};
+          const pending = st.invoices.filter(i => i.student_id === s.id && i.status !== "PAGADO").reduce((a, b) => a + b.balance, 0);
+          return { ...s, course_name: c.name, guardian_name: g.full_name, total_pending: pending };
+        }).filter(s => (!q || s.full_name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q)) && (!rl || s.risk_level === rl));
+      }
+
+      if (path === "/api/guardians") {
+        if (method === "POST") {
+          const nextId = st.guardians.length + 1;
+          const item = { id: nextId, code: `REP-${String(nextId).padStart(3,"0")}`, full_name: body.full_name, national_id: body.national_id, email: body.email, phone: body.phone, response_rate: 1, activity_score: 1, points: 0, consecutive_on_time: 0, recognition_tier: "ESTÁNDAR" };
+          st.guardians.push(item);
+          saveLocalState(st);
+          return item;
+        }
+        return st.guardians.map(g => ({
+          ...g,
+          students_count: st.students.filter(s => s.guardian_id === g.id).length,
+          total_balance: st.invoices.filter(i => i.guardian_id === g.id && i.status !== "PAGADO").reduce((a, b) => a + b.balance, 0)
+        }));
+      }
+
+      if (path === "/api/invoices") {
+        if (method === "POST") {
+          const nextId = st.invoices.length + 1;
+          const stu = st.students.find(s => s.id === Number(body.student_id));
+          const amt = Number(body.amount);
+          const item = { id: nextId, code: `PEN-${String(nextId).padStart(4,"0")}`, student_id: stu.id, guardian_id: stu.guardian_id, billing_month: body.billing_month, concept: body.concept, amount: amt, paid_amount: 0, balance: amt, due_date: body.due_date, status: body.due_date < "2026-11-27" ? "VENCIDO" : "PENDIENTE" };
+          st.invoices.unshift(item);
+          saveLocalState(st);
+          return item;
+        }
+        const status = parsed.searchParams.get("status") || "";
+        return st.invoices.map(i => ({
+          ...i,
+          student_name: (st.students.find(s => s.id === i.student_id) || {}).full_name
+        })).filter(i => !status || i.status === status);
+      }
+
+      if (path === "/api/payments" && method === "POST") {
+        const inv = st.invoices.find(i => i.id === Number(body.invoice_id));
+        const amt = Number(body.amount);
+        if (!inv || amt <= 0 || amt > inv.balance + 0.01) return { error: "Monto inválido" };
+        inv.paid_amount = Number((inv.paid_amount + amt).toFixed(2));
+        inv.balance = Number(Math.max(0, inv.amount - inv.paid_amount).toFixed(2));
+        inv.status = inv.balance === 0 ? "PAGADO" : "PARCIAL";
+        const rec = `REC-${String(Date.now()).slice(-4)}`;
+        st.audit.unshift({ created_at: new Date().toISOString().slice(0,19).replace("T"," "), actor: "COLECTURIA", action: "REGISTER_PAYMENT", entity: rec, details: `${inv.code} -> $${amt.toFixed(2)}` });
+        saveLocalState(st);
+        return { receipt_code: rec, invoice: inv };
+      }
+
+      if (path === "/api/attendance" && method === "POST") {
+        const stu = st.students.find(s => s.id === Number(body.student_id));
+        stu.absences = (stu.absences || 0) + 1;
+        stu.risk_score = Math.min(100, stu.risk_score + 6);
+        stu.risk_level = stu.risk_score >= 60 ? "ROJO" : (stu.risk_score >= 30 ? "AMARILLO" : "VERDE");
+        saveLocalState(st);
+        return { status: "ok", risk: { risk_level: stu.risk_level, risk_score: stu.risk_score } };
+      }
+
+      if (path === "/api/collections/run" && method === "POST") {
+        const targetG = body.guardian_id ? Number(body.guardian_id) : null;
+        let sent = 0, tasksCreated = 0, dup = 0;
+        const cand = st.invoices.filter(i => i.status !== "PAGADO" && (!targetG || i.guardian_id === targetG)).slice(0, 15);
+        cand.forEach(inv => {
+          const key = `${inv.id}-2026-11-27`;
+          if (st.notifications.some(n => n.dedup_key === key)) { dup++; return; }
+          const stu = st.students.find(s => s.id === inv.student_id);
+          const gd = st.guardians.find(g => g.id === inv.guardian_id);
+          sent++;
+          st.notifications.unshift({
+            id: st.notifications.length + 1, dedup_key: key, guardian_name: gd.full_name, student_name: stu.full_name,
+            concept: inv.concept, pending_amount: inv.balance, rule_code: inv.status === "VENCIDO" ? "ESCALAMIENTO_15_DIAS" : "PREV_3_DIAS",
+            channel: "Bandeja Interna / n8n", message: `Recordatorio empático privado para ${gd.full_name} sobre ${inv.concept} de ${stu.full_name} ($${inv.balance.toFixed(2)}).`
+          });
+          if (inv.status === "VENCIDO") {
+            tasksCreated++;
+            st.tasks.unshift({
+              id: st.tasks.length + 1, code: `TSK-${String(st.tasks.length + 1).padStart(3,"0")}`,
+              title: `Cobranza preventiva - ${stu.full_name}`, student_name: stu.full_name, priority: "ALTA",
+              assigned_to: "Lic. Andrea Morales (Colecturía)", due_date: "2026-11-29", status: "PENDIENTE"
+            });
+          }
+        });
+        const evId = `EVT-${Date.now()}`;
+        st.events.unshift({ event_id: evId, workflow_target: "eduflujo-cobranza", event_type: "COBRANZA_EJECUTADA", status: "DISPATCHED", attempts: 1, last_error: "Ejecutado en modo web" });
+        saveLocalState(st);
+        return { event: { event_id: evId }, notifications_sent: sent, tasks_created: tasksCreated, duplicates_prevented: dup };
+      }
+
+      if (path === "/api/notifications") return st.notifications;
+      if (path === "/api/events/pending") return st.events;
+      if (path === "/api/events/simulate-failure" && method === "POST") {
+        const evId = `EVT-${Date.now()}`;
+        st.events.unshift({ event_id: evId, workflow_target: "eduflujo-cobranza", event_type: "SIMULATED_FAILURE", status: "FAILED", attempts: 1, last_error: "Fallo simulado para recuperación" });
+        saveLocalState(st);
+        return { event_id: evId, status: "FAILED" };
+      }
+      if (path === "/api/events/recover" && method === "POST") {
+        let cnt = 0;
+        st.events.forEach(e => { if (e.status === "FAILED" || e.status === "PENDING") { e.status = "RECOVERED"; e.attempts++; cnt++; } });
+        saveLocalState(st);
+        return { recovered_count: cnt };
+      }
+
+      if (path === "/api/alerts") {
+        if (method === "PATCH") {
+          const al = st.alerts.find(a => a.id === Number(body.id));
+          if (al) al.status = "RESUELTA";
+          saveLocalState(st);
+          return { status: "ok" };
+        }
+        return st.alerts.map(a => ({ ...a, student_name: (st.students.find(s => s.id === a.student_id) || {}).full_name }));
+      }
+
+      if (path === "/api/tasks") {
+        if (method === "PATCH") {
+          const tk = st.tasks.find(t => t.id === Number(body.id));
+          if (tk) { tk.status = "COMPLETADA"; tk.outcome = body.outcome; }
+          saveLocalState(st);
+          return { status: "ok" };
+        }
+        return st.tasks.map(t => ({ ...t, student_name: t.student_name || (st.students.find(s => s.id === t.student_id) || {}).full_name }));
+      }
+
+      if (path === "/api/tasks/overdue-followups" && method === "POST") {
+        return { open_tasks_count: st.tasks.filter(t => t.status !== "COMPLETADA").length };
+      }
+
+      if (path === "/api/risk/evaluate" && method === "POST") {
+        return { evaluated_alerts: st.alerts.length };
+      }
+
+      if (path === "/api/incentives") {
+        if (method === "POST") {
+          const inc = st.incentives.find(x => x.id === Number(body.id));
+          if (inc) inc.approval_status = "OTORGADO";
+          saveLocalState(st);
+          return { status: "ok" };
+        }
+        return {
+          leaderboard: [...st.guardians].filter(g => g.points > 0).sort((a,b) => b.points - a.points).slice(0, 12),
+          history: st.incentives.map(i => ({ ...i, guardian_name: (st.guardians.find(g => g.id === i.guardian_id) || {}).full_name }))
+        };
+      }
+
+      if (path === "/api/reports/liquidity") {
+        const proj = st.invoices.reduce((a, b) => a + b.amount, 0);
+        const coll = st.invoices.reduce((a, b) => a + b.paid_amount, 0);
+        const over = st.invoices.filter(i => i.status === "VENCIDO").reduce((a, b) => a + b.balance, 0);
+        return { projected_income: proj.toFixed(2), collected_income: coll.toFixed(2), overdue_portfolio: over.toFixed(2), recovery_rate: proj ? ((coll/proj)*100).toFixed(2) : "0.00" };
+      }
+
+      if (path === "/api/audit") return st.audit;
+      if (path === "/api/interviews") {
+        if (method === "POST") { st.interviews.unshift({ ...body, evidence_type: "ENTREVISTA_REGISTRADA" }); saveLocalState(st); return { status: "ok" }; }
+        return st.interviews;
+      }
+      if (path === "/api/rules") {
+        if (method === "PUT") { Object.entries(body).forEach(([k,v]) => { const r = st.rules.find(x => x.key === k); if (r) r.value = String(v); }); saveLocalState(st); return { status: "ok" }; }
+        return st.rules;
+      }
+
+      if (path === "/api/demo/scenario/A" && method === "POST") {
+        const res = await localApiRouter("/api/collections/run", { method: "POST", body: JSON.stringify({ guardian_id: 1 }) });
+        return { scenario: "A — COBRANZA (Familia Pérez)", summary: `Deuda detectada ($160.00), evento ${res.event.event_id} registrado, ${res.notifications_sent} recordatorios y ${res.tasks_created} tareas creadas.` };
+      }
+      if (path === "/api/demo/scenario/B" && method === "POST") {
+        const stu = st.students.find(s => s.id === 2);
+        const alCode = `ALT-${String(st.alerts.length + 1).padStart(3,"0")}`;
+        const tkCode = `TSK-${String(st.tasks.length + 1).padStart(3,"0")}`;
+        st.alerts.unshift({ id: st.alerts.length + 1, code: alCode, student_id: 2, guardian_id: 2, risk_score: 96, risk_level: "ROJO", factors: stu.risk_factors, portfolio_value: 170, recommended_action: "Acompañamiento integral DECE + Colecturía", assigned_to: "Psic. Carlos Benítez (DECE)", due_date: "2026-11-29", status: "ABIERTA" });
+        st.tasks.unshift({ id: st.tasks.length + 1, code: tkCode, student_id: 2, guardian_id: 2, title: "Acompañamiento Temprano - Valeria Gómez Paredes (DEMO)", student_name: stu.full_name, priority: "CRITICA", assigned_to: "Psic. Carlos Benítez (DECE)", due_date: "2026-11-29", status: "PENDIENTE" });
+        saveLocalState(st);
+        return { scenario: "B — ALERTA TEMPRANA (Familia Gómez)", summary: `Riesgo ROJO (96/100 pts). Alerta ${alCode} y tarea ${tkCode} asignadas al DECE.` };
+      }
+      if (path === "/api/demo/scenario/C" && method === "POST") {
+        const gd = st.guardians.find(g => g.id === 3);
+        gd.points += 50;
+        gd.consecutive_on_time += 1;
+        st.incentives.unshift({ id: st.incentives.length + 1, guardian_id: 3, points_awarded: 50, category: "Reconocimiento Especial", benefit_name: "Pago Puntual Anticipado Diciembre 2026", approval_status: "APROBADO" });
+        saveLocalState(st);
+        return { scenario: "C — INCENTIVO (Familia Torres)", summary: `Pago puntual registrado, +50 puntos asignados (Total: ${gd.points} pts) y reconocimiento generado.` };
+      }
+      if (path === "/api/demo/reset" && method === "POST") {
+        localStorage.removeItem(LOCAL_KEY);
+        getLocalState();
+        return { message: "Entorno DEMO reiniciado al estado inicial (150 estudiantes, 120 representantes)." };
+      }
+
+      if (path === "/api/dashboard") {
+        const m = parsed.searchParams.get("month") || "";
+        const cId = parsed.searchParams.get("course_id") || "";
+        const sId = parsed.searchParams.get("student_id") || "";
+        const gId = parsed.searchParams.get("guardian_id") || "";
+        const status = parsed.searchParams.get("status") || "";
+
+        const filteredInv = st.invoices.filter(i => {
+          const stu = st.students.find(s => s.id === i.student_id) || {};
+          return (!m || i.billing_month === m) && (!cId || stu.course_id === Number(cId)) && (!sId || i.student_id === Number(sId)) && (!gId || i.guardian_id === Number(gId)) && (!status || i.status === status);
+        });
+        const billed = filteredInv.reduce((a, b) => a + b.amount, 0);
+        const collected = filteredInv.reduce((a, b) => a + b.paid_amount, 0);
+        const pending = filteredInv.filter(i => i.status !== "PAGADO").reduce((a, b) => a + b.balance, 0);
+        const overdue = filteredInv.filter(i => i.status === "VENCIDO").reduce((a, b) => a + b.balance, 0);
+        const upcoming = filteredInv.filter(i => i.status === "PENDIENTE").length;
+        const hasFilters = Boolean(m || cId || sId || gId || status);
+
+        const monthly_series = ["2026-09", "2026-10", "2026-11"].map(bm => {
+          const sub = st.invoices.filter(i => i.billing_month === bm);
+          return {
+            billing_month: bm,
+            projected: Number(sub.reduce((a,b) => a + b.amount, 0).toFixed(2)),
+            collected: Number(sub.reduce((a,b) => a + b.paid_amount, 0).toFixed(2)),
+            overdue: Number(sub.filter(i => i.status === "VENCIDO").reduce((a,b) => a + b.balance, 0).toFixed(2))
+          };
+        });
+
+        const risk_distribution = ["VERDE", "AMARILLO", "ROJO"].map(rl => ({
+          risk_level: rl,
+          count: st.students.filter(s => s.risk_level === rl).length
+        }));
+
+        const priority_alerts = st.alerts.filter(a => a.status !== "RESUELTA").slice(0, 10).map(a => ({
+          ...a,
+          student_name: (st.students.find(s => s.id === a.student_id) || {}).full_name
+        }));
+
+        return {
+          kpis: {
+            students_count: hasFilters ? new Set(filteredInv.map(i => i.student_id)).size : st.students.length,
+            guardians_count: hasFilters ? new Set(filteredInv.map(i => i.guardian_id)).size : st.guardians.length,
+            collected_income: Number(collected.toFixed(2)),
+            projected_income: Number(billed.toFixed(2)),
+            pending_portfolio: Number(pending.toFixed(2)),
+            overdue_portfolio: Number(overdue.toFixed(2)),
+            recovery_rate: billed > 0 ? Number(((collected / billed) * 100).toFixed(2)) : 0,
+            upcoming_invoices: upcoming,
+            open_alerts: st.alerts.filter(a => a.status !== "RESUELTA").length,
+            pending_tasks: st.tasks.filter(t => t.status !== "COMPLETADA").length
+          },
+          monthly_series,
+          risk_distribution,
+          decision_center: {
+            recommendations: [
+              `Se identificaron ${st.students.filter(s => s.risk_level === "ROJO").length} estudiantes en riesgo ROJO con atrasos y ausencias recurrentes. Se recomienda priorizar contacto personalizado y acompañamiento.`,
+              `Cartera vencida activa de $${overdue.toFixed(2)}. Ejecutar WF01 de cobranza preventiva para evitar escalamientos.`
+            ],
+            priority_alerts
+          }
+        };
+      }
+      return {};
+    }
+
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = async function(url, options) {
+      if (typeof url === "string" && url.startsWith("/api/")) {
+        if (BACKEND_ONLINE) {
+          try {
+            return await nativeFetch(url, options);
+          } catch (_) {
+            BACKEND_ONLINE = false;
+          }
+        }
+        const data = await localApiRouter(url, options);
+        return {
+          ok: !data.error,
+          status: data.error ? 400 : 200,
+          json: async () => data
+        };
+      }
+      return nativeFetch(url, options);
+    };
+
+    async function detectRuntimeMode() {
+      try {
+        const res = await nativeFetch("/api/health");
+        if (res.ok) {
+          BACKEND_ONLINE = true;
+          return;
+        }
+      } catch (_) {}
+      BACKEND_ONLINE = false;
+      getLocalState();
+    }
+
     calcSimulator();
-    initSelectors().then(() => loadDashboard());
+    detectRuntimeMode().then(() => initSelectors()).then(() => loadDashboard());
   </script>
 </body>
 </html>
