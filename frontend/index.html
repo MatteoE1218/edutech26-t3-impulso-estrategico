@@ -4,78 +4,444 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EDUFLUJO 360 — Liquidez, Cobranza Preventiva y Retención Estudiantil</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #0b1120; color: #f1f5f9; }
-    .nav-btn.active { background-color: #1e3a8a; color: #ffffff; border-left: 4px solid #10b981; }
-    .badge-PAGADO, .badge-VERDE, .badge-COMPLETADA, .badge-OTORGADO, .badge-APROBADO, .badge-DISPATCHED, .badge-RECOVERED { background:#064e3b; color:#6ee7b7; }
-    .badge-PENDIENTE, .badge-AMARILLO, .badge-EN_PROGRESO, .badge-PENDIENTE_APROBACION, .badge-PENDING { background:#78350f; color:#fcd34d; }
-    .badge-VENCIDO, .badge-ROJO, .badge-CRITICA, .badge-VENCIDA, .badge-FAILED { background:#7f1d1d; color:#fca5a5; }
-    .badge-PARCIAL, .badge-ALTA, .badge-MEDIA { background:#0c4a6e; color:#7dd3fc; }
+    :root {
+      --abyss-bg: #020813;
+      --deep-ocean: #061830;
+      --cobalt-mid: #0b4a82;
+      --azure-glow: #1b98e0;
+      --glacier-cyan: #5ce1e6;
+      --ice-crystal: #bceeff;
+      --glass-surface: rgba(10, 32, 62, 0.44);
+      --glass-surface-strong: rgba(8, 25, 50, 0.68);
+      --glass-border: rgba(168, 230, 255, 0.22);
+      --glass-highlight: rgba(255, 255, 255, 0.32);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--abyss-bg);
+      color: #e6f6ff;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    }
+
+    /* Fondo líquido animado inspirado en gotas de cristal y corrientes azules */
+    .liquid-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 14% 12%, rgba(27, 152, 224, 0.34) 0%, transparent 44%),
+        radial-gradient(circle at 86% 18%, rgba(140, 224, 250, 0.28) 0%, transparent 46%),
+        radial-gradient(circle at 75% 84%, rgba(11, 74, 130, 0.46) 0%, transparent 52%),
+        radial-gradient(circle at 22% 85%, rgba(92, 225, 230, 0.18) 0%, transparent 45%),
+        linear-gradient(155deg, #020813 0%, #05162d 46%, #08274c 100%);
+    }
+
+    .liquid-orb {
+      position: absolute;
+      border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%;
+      filter: blur(55px);
+      opacity: 0.55;
+      animation: liquidMorph 16s ease-in-out infinite alternate;
+    }
+
+    .orb-1 {
+      width: 520px;
+      height: 520px;
+      top: -120px;
+      left: -80px;
+      background: radial-gradient(circle at 30% 30%, #8ce0fa, #0e6ba8 65%, transparent);
+    }
+
+    .orb-2 {
+      width: 460px;
+      height: 460px;
+      top: 18%;
+      right: -110px;
+      background: radial-gradient(circle at 40% 40%, #bceeff, #1b98e0 60%, transparent);
+      animation-delay: -5s;
+      animation-duration: 20s;
+    }
+
+    .orb-3 {
+      width: 540px;
+      height: 540px;
+      bottom: -160px;
+      left: 32%;
+      background: radial-gradient(circle at 50% 40%, #38bdf8, #062852 70%, transparent);
+      animation-delay: -9s;
+      animation-duration: 18s;
+    }
+
+    @keyframes liquidMorph {
+      0% {
+        transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+        border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%;
+      }
+      50% {
+        transform: translate3d(28px, -22px, 0) rotate(12deg) scale(1.06);
+        border-radius: 58% 42% 38% 62% / 55% 39% 61% 45%;
+      }
+      100% {
+        transform: translate3d(-20px, 24px, 0) rotate(-10deg) scale(0.96);
+        border-radius: 46% 54% 52% 48% / 48% 58% 42% 52%;
+      }
+    }
+
+    /* Superficie Glassmorphism Líquido */
+    .glass-panel {
+      position: relative;
+      background: linear-gradient(145deg, rgba(16, 48, 88, 0.48) 0%, rgba(7, 23, 46, 0.62) 100%);
+      backdrop-filter: blur(22px) saturate(165%);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 18px 42px -12px rgba(1, 8, 20, 0.72),
+        inset 0 1px 0 0 rgba(215, 244, 255, 0.28),
+        inset 0 0 24px rgba(92, 225, 230, 0.05);
+      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.32s ease, box-shadow 0.32s ease;
+    }
+
+    .glass-panel:hover {
+      border-color: rgba(168, 234, 255, 0.42);
+      box-shadow:
+        0 24px 50px -12px rgba(2, 14, 34, 0.85),
+        0 0 26px rgba(56, 189, 248, 0.14),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.42);
+    }
+
+    .glass-card-interactive {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(155deg, rgba(22, 66, 118, 0.46) 0%, rgba(7, 25, 50, 0.68) 100%);
+      backdrop-filter: blur(20px) saturate(170%);
+      -webkit-backdrop-filter: blur(20px) saturate(170%);
+      border: 1px solid rgba(164, 228, 255, 0.22);
+      box-shadow:
+        0 14px 32px -10px rgba(1, 9, 22, 0.75),
+        inset 0 1px 0 0 rgba(230, 248, 255, 0.34);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+
+    .glass-card-interactive::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        340px circle at var(--mouse-x, 50%) var(--mouse-y, 0%),
+        rgba(140, 224, 250, 0.18),
+        transparent 70%
+      );
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      pointer-events: none;
+    }
+
+    .glass-card-interactive:hover {
+      transform: translateY(-4px) scale(1.01);
+      border-color: rgba(140, 224, 250, 0.52);
+      box-shadow:
+        0 22px 44px -12px rgba(2, 16, 38, 0.88),
+        0 0 24px rgba(56, 189, 248, 0.2),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.5);
+    }
+
+    .glass-card-interactive:hover::before {
+      opacity: 1;
+    }
+
+    .glass-sidebar {
+      background: linear-gradient(180deg, rgba(6, 22, 46, 0.78) 0%, rgba(3, 13, 29, 0.88) 100%);
+      backdrop-filter: blur(26px) saturate(170%);
+      -webkit-backdrop-filter: blur(26px) saturate(170%);
+      border-right: 1px solid rgba(164, 228, 255, 0.18);
+      box-shadow: 12px 0 40px rgba(1, 7, 18, 0.65);
+    }
+
+    .glass-header {
+      background: linear-gradient(90deg, rgba(6, 24, 49, 0.72) 0%, rgba(11, 42, 82, 0.64) 100%);
+      backdrop-filter: blur(24px) saturate(170%);
+      -webkit-backdrop-filter: blur(24px) saturate(170%);
+      border-bottom: 1px solid rgba(164, 228, 255, 0.2);
+      box-shadow: 0 10px 30px rgba(1, 8, 20, 0.45);
+    }
+
+    .glass-input {
+      background: rgba(3, 14, 30, 0.62);
+      border: 1px solid rgba(140, 224, 250, 0.24);
+      color: #f0f9ff;
+      backdrop-filter: blur(12px);
+      transition: border-color 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
+    }
+
+    .glass-input:focus {
+      outline: none;
+      border-color: #5ce1e6;
+      background: rgba(6, 24, 48, 0.82);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+    }
+
+    /* Botones líquidos con brillo especular */
+    .btn-liquid-primary {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #8ce0fa 0%, #29b6f6 48%, #0277bd 100%);
+      color: #021024;
+      font-weight: 800;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      box-shadow:
+        0 10px 26px -6px rgba(41, 182, 246, 0.55),
+        inset 0 1px 1px rgba(255, 255, 255, 0.8);
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, filter 0.22s ease;
+    }
+
+    .btn-liquid-primary::after {
+      content: "";
+      position: absolute;
+      top: -50%;
+      left: -60%;
+      width: 45%;
+      height: 200%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+      transform: rotate(24deg);
+      transition: left 0.55s ease;
+    }
+
+    .btn-liquid-primary:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+      box-shadow:
+        0 16px 32px -6px rgba(56, 189, 248, 0.7),
+        inset 0 1px 1px rgba(255, 255, 255, 0.9);
+    }
+
+    .btn-liquid-primary:hover::after {
+      left: 130%;
+    }
+
+    .btn-liquid-secondary {
+      background: linear-gradient(135deg, rgba(27, 152, 224, 0.26) 0%, rgba(11, 74, 130, 0.42) 100%);
+      border: 1px solid rgba(140, 224, 250, 0.34);
+      color: #dff5ff;
+      backdrop-filter: blur(12px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transition: all 0.22s ease;
+    }
+
+    .btn-liquid-secondary:hover {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.38) 0%, rgba(14, 107, 168, 0.55) 100%);
+      border-color: rgba(188, 238, 255, 0.6);
+      transform: translateY(-1px);
+    }
+
+    /* Navegación activa estilo gota cristalina */
+    .nav-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      color: #9ed4f5;
+      border-radius: 0.85rem;
+      border: 1px solid transparent;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .nav-btn:hover {
+      background: rgba(56, 189, 248, 0.12);
+      color: #ffffff;
+      transform: translateX(3px);
+    }
+
+    .nav-btn.active {
+      background: linear-gradient(135deg, rgba(140, 224, 250, 0.26) 0%, rgba(14, 107, 168, 0.44) 100%);
+      color: #ffffff;
+      border-color: rgba(168, 234, 255, 0.45);
+      box-shadow:
+        0 8px 22px -6px rgba(14, 107, 168, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .nav-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background: rgba(140, 224, 250, 0.35);
+      transition: all 0.25s ease;
+    }
+
+    .nav-btn.active .nav-dot {
+      background: #8ce0fa;
+      box-shadow: 0 0 10px #5ce1e6, 0 0 18px #38bdf8;
+      transform: scale(1.25);
+    }
+
+    /* Animaciones de entrada de vistas y tarjetas */
+    @keyframes viewSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.99);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .animate-view {
+      animation: viewSlideUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes kpiPop {
+      from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .kpi-animate {
+      opacity: 0;
+      animation: kpiPop 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Badges translúcidos */
+    .badge-PAGADO, .badge-VERDE, .badge-COMPLETADA, .badge-OTORGADO, .badge-APROBADO, .badge-DISPATCHED, .badge-RECOVERED {
+      background: rgba(6, 95, 70, 0.55);
+      color: #6ee7b7;
+      border: 1px solid rgba(110, 231, 183, 0.35);
+      backdrop-filter: blur(8px);
+    }
+    .badge-PENDIENTE, .badge-AMARILLO, .badge-EN_PROGRESO, .badge-PENDIENTE_APROBACION, .badge-PENDING {
+      background: rgba(120, 53, 15, 0.55);
+      color: #fde68a;
+      border: 1px solid rgba(252, 211, 77, 0.35);
+      backdrop-filter: blur(8px);
+    }
+    .badge-VENCIDO, .badge-ROJO, .badge-CRITICA, .badge-VENCIDA, .badge-FAILED {
+      background: rgba(136, 19, 55, 0.6);
+      color: #fda4af;
+      border: 1px solid rgba(253, 164, 175, 0.38);
+      backdrop-filter: blur(8px);
+    }
+    .badge-PARCIAL, .badge-ALTA, .badge-MEDIA {
+      background: rgba(12, 74, 110, 0.62);
+      color: #93e4ff;
+      border: 1px solid rgba(140, 224, 250, 0.38);
+      backdrop-filter: blur(8px);
+    }
+
+    /* Tablas con filas suaves */
+    .glass-table thead {
+      background: rgba(4, 18, 38, 0.72);
+      border-bottom: 1px solid rgba(140, 224, 250, 0.2);
+    }
+    .glass-table tbody tr {
+      transition: background-color 0.18s ease;
+    }
+    .glass-table tbody tr:hover {
+      background: rgba(56, 189, 248, 0.09);
+    }
+
+    /* Scrollbar estilizada */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: rgba(3, 12, 26, 0.6); }
+    ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(140, 224, 250, 0.6); }
   </style>
 </head>
-<body class="min-h-screen flex flex-col md:flex-row bg-slate-950 text-slate-100">
+<body class="min-h-screen flex flex-col md:flex-row text-sky-50 selection:bg-sky-400 selection:text-slate-950">
 
-  <!-- SIDEBAR -->
-  <aside class="w-full md:w-64 bg-slate-900 border-r border-slate-800 flex-shrink-0 flex flex-col justify-between">
+  <!-- FONDO ATMOSFÉRICO LÍQUIDO -->
+  <div class="liquid-canvas" aria-hidden="true">
+    <div class="liquid-orb orb-1"></div>
+    <div class="liquid-orb orb-2"></div>
+    <div class="liquid-orb orb-3"></div>
+  </div>
+
+  <!-- SIDEBAR GLASS -->
+  <aside class="relative z-20 w-full md:w-68 lg:w-72 glass-sidebar flex-shrink-0 flex flex-col justify-between">
     <div>
-      <div class="p-5 border-b border-slate-800">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-extrabold text-slate-950 text-base">E3</div>
+      <div class="p-5 border-b border-sky-200/15">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-200 via-sky-400 to-blue-700 flex items-center justify-center font-extrabold text-slate-950 text-lg shadow-lg shadow-sky-400/30 border border-white/60">
+            E3
+          </div>
           <div>
-            <h1 class="font-bold text-white text-base tracking-tight">EDUFLUJO 360</h1>
-            <p class="text-[11px] text-emerald-400">De Reactiva a Preventiva</p>
+            <h1 class="font-display font-extrabold text-white text-base tracking-tight">EDUFLUJO 360</h1>
+            <p class="text-[11px] font-semibold text-sky-300 flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-cyan-300 animate-ping"></span>
+              De Reactiva a Preventiva
+            </p>
           </div>
         </div>
-        <p class="mt-2.5 text-[11px] text-slate-400 italic">«Cada pensión cuenta. Cada alerta importa. Cada estudiante permanece».</p>
+        <p class="mt-3 text-[11px] text-sky-200/75 italic leading-relaxed">«Cada pensión cuenta. Cada alerta importa. Cada estudiante permanece».</p>
       </div>
 
-      <nav class="p-2.5 space-y-1 text-sm" id="nav-menu">
-        <button data-tab="dashboard" class="nav-btn active w-full text-left px-3 py-2 rounded-r-lg hover:bg-slate-800">1. Dashboard</button>
-        <button data-tab="estudiantes" class="nav-btn w-full text-left px-3 py-2 rounded-r-lg hover:bg-slate-800">2. Estudiantes</button>
-        <button data-tab="representantes" class="nav-btn w-full text-left px-3 py-2 rounded-r-lg hover:bg-slate-800">3. Representantes</button>
-        <button data-tab="pensiones" class="nav-btn w-full text-left px-3 py-2 rounded-r-lg hover:bg-slate-800">4. Pensiones</button>
-        <button data-tab="cobranza" class="nav-btn w-full text-left px-3 py-2 rounded-r-lg hover:bg-slate-800">5. Cobranza</button>
-        <button data-tab="alertas" class="nav-btn w-full text-left px-3 py-2 rounded-r-lg hover:bg-slate-800">6. Alertas</button>
-        <button data-tab="seguimiento" class="nav-btn w-full text-left px-3 py-2 rounded-r-lg hover:bg-slate-800">7. Seguimiento</button>
-        <button data-tab="incentivos" class="nav-btn w-full text-left px-3 py-2 rounded-r-lg hover:bg-slate-800">8. Incentivos</button>
-        <button data-tab="reportes" class="nav-btn w-full text-left px-3 py-2 rounded-r-lg hover:bg-slate-800">9. Reportes</button>
-        <button data-tab="configuracion" class="nav-btn w-full text-left px-3 py-2 rounded-r-lg hover:bg-slate-800">10. Configuración</button>
+      <nav class="p-3 space-y-1 text-sm" id="nav-menu">
+        <button data-tab="dashboard" class="nav-btn active w-full text-left px-3.5 py-2.5 font-medium"><span class="nav-dot"></span>1. Dashboard</button>
+        <button data-tab="estudiantes" class="nav-btn w-full text-left px-3.5 py-2.5 font-medium"><span class="nav-dot"></span>2. Estudiantes</button>
+        <button data-tab="representantes" class="nav-btn w-full text-left px-3.5 py-2.5 font-medium"><span class="nav-dot"></span>3. Representantes</button>
+        <button data-tab="pensiones" class="nav-btn w-full text-left px-3.5 py-2.5 font-medium"><span class="nav-dot"></span>4. Pensiones</button>
+        <button data-tab="cobranza" class="nav-btn w-full text-left px-3.5 py-2.5 font-medium"><span class="nav-dot"></span>5. Cobranza</button>
+        <button data-tab="alertas" class="nav-btn w-full text-left px-3.5 py-2.5 font-medium"><span class="nav-dot"></span>6. Alertas</button>
+        <button data-tab="seguimiento" class="nav-btn w-full text-left px-3.5 py-2.5 font-medium"><span class="nav-dot"></span>7. Seguimiento</button>
+        <button data-tab="incentivos" class="nav-btn w-full text-left px-3.5 py-2.5 font-medium"><span class="nav-dot"></span>8. Incentivos</button>
+        <button data-tab="reportes" class="nav-btn w-full text-left px-3.5 py-2.5 font-medium"><span class="nav-dot"></span>9. Reportes</button>
+        <button data-tab="configuracion" class="nav-btn w-full text-left px-3.5 py-2.5 font-medium"><span class="nav-dot"></span>10. Configuración</button>
       </nav>
     </div>
 
-    <div class="p-4 border-t border-slate-800 text-xs text-slate-400">
+    <div class="p-4 border-t border-sky-200/15 text-xs text-sky-200/80 space-y-2">
       <div class="flex items-center justify-between">
-        <span>Datos:</span>
-        <span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 font-semibold">DEMO / SIMULADOS</span>
+        <span>Entorno:</span>
+        <span id="runtime-badge" class="px-2.5 py-0.5 rounded-full bg-sky-400/20 border border-sky-300/35 text-sky-200 font-semibold text-[11px]">DEMO / CLOUD</span>
       </div>
-      <p class="mt-2 text-[11px]">Hackathon EdTech 2026 · Track T3</p>
+      <p class="text-[11px] text-sky-300/65">Hackathon EdTech 2026 · Track T3</p>
     </div>
   </aside>
 
   <!-- MAIN -->
-  <main class="flex-1 flex flex-col min-w-0">
-    <header class="bg-slate-900/95 border-b border-slate-800 px-6 py-4 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
+  <main class="relative z-10 flex-1 flex flex-col min-w-0">
+    <header class="glass-header px-6 py-4 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
       <div>
-        <h2 id="page-title" class="text-lg font-bold text-white">EDUFLUJO 360 — Panel Financiero y Centro de Decisiones</h2>
-        <p class="text-xs text-slate-400">Liquidez institucional · Cobranza preventiva · Detección de riesgo · Retención estudiantil</p>
+        <h2 id="page-title" class="font-display text-lg md:text-xl font-extrabold text-white tracking-tight">EDUFLUJO 360 — Panel Financiero y Centro de Decisiones</h2>
+        <p class="text-xs text-sky-200/80">Liquidez institucional · Cobranza preventiva · Detección de riesgo · Retención estudiantil</p>
       </div>
-      <button id="btn-demo-mode" onclick="openDemoModal()" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">
-        MODO DEMO HACKATHON
-      </button>
+      <div class="flex items-center gap-2.5">
+        <button id="btn-demo-mode" onclick="openDemoModal()" class="btn-liquid-primary px-4 py-2.5 rounded-xl text-xs md:text-sm tracking-wide cursor-pointer">
+          ⚡ MODO DEMO HACKATHON
+        </button>
+      </div>
     </header>
 
-    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 max-w-md bg-slate-900 text-emerald-300 px-4 py-3 rounded-xl shadow-lg border border-emerald-700 text-xs font-medium"></div>
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 max-w-md glass-panel text-sky-100 px-4 py-3.5 rounded-2xl text-xs font-semibold shadow-2xl border border-sky-300/45 animate-view"></div>
 
-    <div class="p-6 space-y-6 flex-1">
+    <div class="p-5 md:p-7 space-y-6 flex-1">
 
       <!-- 1. DASHBOARD -->
-      <section id="tab-dashboard" class="tab-view space-y-6">
-        <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+      <section id="tab-dashboard" class="tab-view animate-view space-y-6">
+        <div class="glass-panel p-4 rounded-2xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Mes</label>
-            <select id="f-month" onchange="loadDashboard()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white">
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-sky-200/80 mb-1">Mes</label>
+            <select id="f-month" onchange="loadDashboard()" class="glass-input w-full rounded-xl px-3 py-2 text-sm">
               <option value="">Todos</option>
               <option value="2026-09">2026-09</option>
               <option value="2026-10">2026-10</option>
@@ -84,26 +450,26 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Curso</label>
-            <select id="f-course" onchange="loadDashboard()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white">
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-sky-200/80 mb-1">Curso</label>
+            <select id="f-course" onchange="loadDashboard()" class="glass-input w-full rounded-xl px-3 py-2 text-sm">
               <option value="">Todos</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Estudiante</label>
-            <select id="f-student" onchange="loadDashboard()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white">
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-sky-200/80 mb-1">Estudiante</label>
+            <select id="f-student" onchange="loadDashboard()" class="glass-input w-full rounded-xl px-3 py-2 text-sm">
               <option value="">Todos</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Representante</label>
-            <select id="f-guardian" onchange="loadDashboard()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white">
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-sky-200/80 mb-1">Representante</label>
+            <select id="f-guardian" onchange="loadDashboard()" class="glass-input w-full rounded-xl px-3 py-2 text-sm">
               <option value="">Todos</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Estado de pago</label>
-            <select id="f-status" onchange="loadDashboard()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white">
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-sky-200/80 mb-1">Estado de pago</label>
+            <select id="f-status" onchange="loadDashboard()" class="glass-input w-full rounded-xl px-3 py-2 text-sm">
               <option value="">Todos</option>
               <option value="PAGADO">PAGADO</option>
               <option value="PENDIENTE">PENDIENTE</option>
@@ -112,76 +478,82 @@
             </select>
           </div>
           <div class="flex items-end">
-            <button onclick="resetFilters()" class="w-full px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm">Limpiar</button>
+            <button onclick="resetFilters()" class="btn-liquid-secondary w-full px-3 py-2 rounded-xl text-sm font-semibold cursor-pointer">Limpiar Filtros</button>
           </div>
         </div>
 
         <div class="grid grid-cols-2 md:grid-cols-5 gap-4" id="kpi-grid"></div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div class="lg:col-span-2 bg-slate-900 p-5 rounded-xl border border-slate-800">
-            <h3 class="font-bold text-white text-sm mb-3">Ingresos Proyectados vs. Ingresos Cobrados</h3>
+          <div class="lg:col-span-2 glass-panel p-5 rounded-2xl">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-display font-bold text-white text-sm md:text-base">Ingresos Proyectados vs. Ingresos Cobrados</h3>
+              <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-sky-400/15 border border-sky-300/25 text-sky-200">Flujo Mensual</span>
+            </div>
             <canvas id="incomeChart" height="115"></canvas>
           </div>
-          <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
-            <h3 class="font-bold text-white text-sm mb-3">Clasificación de Riesgo (0–100)</h3>
+          <div class="glass-panel p-5 rounded-2xl">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-display font-bold text-white text-sm md:text-base">Clasificación de Riesgo (0–100)</h3>
+              <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-cyan-400/15 border border-cyan-300/25 text-cyan-200">Cohorte</span>
+            </div>
             <canvas id="riskChart" height="190"></canvas>
           </div>
         </div>
 
         <!-- CENTRO DE DECISIONES EDUFLUJO -->
-        <div class="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden">
-          <div class="px-5 py-4 bg-blue-950/70 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div class="glass-panel rounded-2xl overflow-hidden">
+          <div class="px-5 py-4 bg-gradient-to-r from-sky-900/60 via-blue-900/45 to-cyan-900/40 border-b border-sky-200/15 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span class="text-[11px] uppercase tracking-wider text-emerald-400 font-bold">De Reactiva a Preventiva</span>
-              <h3 class="text-base font-bold text-white">CENTRO DE DECISIONES EDUFLUJO</h3>
+              <span class="text-[11px] uppercase tracking-widest text-cyan-300 font-bold">Inteligencia Operativa · De Reactiva a Preventiva</span>
+              <h3 class="font-display text-base font-extrabold text-white">CENTRO DE DECISIONES EDUFLUJO</h3>
             </div>
-            <button onclick="evaluateAllRisks()" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">Evaluar Riesgos</button>
+            <button onclick="evaluateAllRisks()" class="btn-liquid-primary px-3.5 py-2 rounded-xl text-xs cursor-pointer">Evaluar Riesgos</button>
           </div>
           <div class="p-5 space-y-4">
-            <div id="decision-recommendations" class="space-y-2"></div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-xs text-left">
-                <thead class="bg-slate-950 text-slate-400 uppercase">
+            <div id="decision-recommendations" class="space-y-2.5"></div>
+            <div class="overflow-x-auto rounded-xl border border-sky-200/15">
+              <table class="glass-table w-full text-xs text-left">
+                <thead class="text-sky-200 uppercase">
                   <tr>
-                    <th class="px-3 py-2">Riesgo</th>
-                    <th class="px-3 py-2">Estudiante</th>
-                    <th class="px-3 py-2">Motivo</th>
-                    <th class="px-3 py-2">Cartera</th>
-                    <th class="px-3 py-2">Acción Recomendada</th>
-                    <th class="px-3 py-2">Responsable</th>
-                    <th class="px-3 py-2">Fecha Límite</th>
-                    <th class="px-3 py-2">Estado</th>
+                    <th class="px-3 py-2.5">Riesgo</th>
+                    <th class="px-3 py-2.5">Estudiante</th>
+                    <th class="px-3 py-2.5">Motivo</th>
+                    <th class="px-3 py-2.5">Cartera</th>
+                    <th class="px-3 py-2.5">Acción Recomendada</th>
+                    <th class="px-3 py-2.5">Responsable</th>
+                    <th class="px-3 py-2.5">Fecha Límite</th>
+                    <th class="px-3 py-2.5">Estado</th>
                   </tr>
                 </thead>
-                <tbody id="decision-table" class="divide-y divide-slate-800"></tbody>
+                <tbody id="decision-table" class="divide-y divide-sky-200/10"></tbody>
               </table>
             </div>
           </div>
         </div>
 
         <!-- SIMULADOR EDITABLE DE AHORRO ADMINISTRATIVO -->
-        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 space-y-4">
+        <div class="glass-panel p-5 rounded-2xl space-y-4">
           <div>
-            <h3 class="font-bold text-white text-base">Simulador Editable de Ahorro Administrativo (Supuestos de Demostración)</h3>
-            <p class="text-xs text-slate-400">Fórmulas: Horas ahorradas = ((Minutos manuales - Minutos automatizados) × Casos) / 60 · Ahorro monetario = Horas ahorradas × Costo hora.</p>
+            <h3 class="font-display font-bold text-white text-base">Simulador Editable de Ahorro Administrativo (Supuestos de Demostración)</h3>
+            <p class="text-xs text-sky-200/75 mt-0.5">Fórmulas: Horas ahorradas = ((Minutos manuales - Minutos automatizados) × Casos) / 60 · Ahorro monetario = Horas ahorradas × Costo hora.</p>
           </div>
           <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div>
-              <label class="block text-xs text-slate-400 mb-1">Recordatorios mensuales</label>
-              <input id="sim-cases" type="number" value="100" oninput="calcSimulator()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white" />
+              <label class="block text-xs text-sky-200/80 mb-1">Recordatorios mensuales</label>
+              <input id="sim-cases" type="number" value="100" oninput="calcSimulator()" class="glass-input w-full rounded-xl px-3 py-2 text-sm" />
             </div>
             <div>
-              <label class="block text-xs text-slate-400 mb-1">Minutos manuales / caso</label>
-              <input id="sim-manual" type="number" step="0.1" value="5" oninput="calcSimulator()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white" />
+              <label class="block text-xs text-sky-200/80 mb-1">Minutos manuales / caso</label>
+              <input id="sim-manual" type="number" step="0.1" value="5" oninput="calcSimulator()" class="glass-input w-full rounded-xl px-3 py-2 text-sm" />
             </div>
             <div>
-              <label class="block text-xs text-slate-400 mb-1">Minutos automatizados / caso</label>
-              <input id="sim-auto" type="number" step="0.1" value="1" oninput="calcSimulator()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white" />
+              <label class="block text-xs text-sky-200/80 mb-1">Minutos automatizados / caso</label>
+              <input id="sim-auto" type="number" step="0.1" value="1" oninput="calcSimulator()" class="glass-input w-full rounded-xl px-3 py-2 text-sm" />
             </div>
             <div>
-              <label class="block text-xs text-slate-400 mb-1">Costo laboral por hora ($)</label>
-              <input id="sim-rate" type="number" step="0.1" value="4" oninput="calcSimulator()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white" />
+              <label class="block text-xs text-sky-200/80 mb-1">Costo laboral por hora ($)</label>
+              <input id="sim-rate" type="number" step="0.1" value="4" oninput="calcSimulator()" class="glass-input w-full rounded-xl px-3 py-2 text-sm" />
             </div>
           </div>
           <div id="sim-result" class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs"></div>
@@ -189,24 +561,24 @@
       </section>
 
       <!-- 2. ESTUDIANTES -->
-      <section id="tab-estudiantes" class="tab-view hidden space-y-6">
-        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
-          <h3 class="font-bold text-white mb-3">Crear Estudiante</h3>
+      <section id="tab-estudiantes" class="tab-view hidden animate-view space-y-6">
+        <div class="glass-panel p-5 rounded-2xl">
+          <h3 class="font-display font-bold text-white mb-3">Crear Estudiante</h3>
           <form onsubmit="createStudent(event)" class="grid grid-cols-1 md:grid-cols-5 gap-3">
-            <input id="st-name" required placeholder="Nombre completo" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
-            <input id="st-ced" required placeholder="Identificación" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
-            <select id="st-course" required class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"></select>
-            <select id="st-guardian" required class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"></select>
-            <button type="submit" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-lg px-4 py-2 text-sm">Registrar Estudiante</button>
+            <input id="st-name" required placeholder="Nombre completo" class="glass-input rounded-xl px-3 py-2 text-sm" />
+            <input id="st-ced" required placeholder="Identificación" class="glass-input rounded-xl px-3 py-2 text-sm" />
+            <select id="st-course" required class="glass-input rounded-xl px-3 py-2 text-sm"></select>
+            <select id="st-guardian" required class="glass-input rounded-xl px-3 py-2 text-sm"></select>
+            <button type="submit" class="btn-liquid-primary rounded-xl px-4 py-2 text-sm cursor-pointer">Registrar Estudiante</button>
           </form>
         </div>
 
-        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 space-y-4">
+        <div class="glass-panel p-5 rounded-2xl space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <h3 class="font-bold text-white">Estudiantes y Riesgo</h3>
+            <h3 class="font-display font-bold text-white">Estudiantes y Riesgo</h3>
             <div class="flex gap-2">
-              <input id="st-search" oninput="loadStudents()" placeholder="Buscar..." class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white" />
-              <select id="st-risk-filter" onchange="loadStudents()" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white">
+              <input id="st-search" oninput="loadStudents()" placeholder="Buscar..." class="glass-input rounded-xl px-3 py-1.5 text-sm" />
+              <select id="st-risk-filter" onchange="loadStudents()" class="glass-input rounded-xl px-3 py-1.5 text-sm">
                 <option value="">Todos</option>
                 <option value="ROJO">ROJO</option>
                 <option value="AMARILLO">AMARILLO</option>
@@ -214,92 +586,94 @@
               </select>
             </div>
           </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs text-left">
-              <thead class="bg-slate-950 text-slate-400 uppercase">
+          <div class="overflow-x-auto rounded-xl border border-sky-200/15">
+            <table class="glass-table w-full text-xs text-left">
+              <thead class="text-sky-200 uppercase">
                 <tr>
-                  <th class="px-3 py-2">Código</th>
-                  <th class="px-3 py-2">Estudiante</th>
-                  <th class="px-3 py-2">Curso</th>
-                  <th class="px-3 py-2">Representante</th>
-                  <th class="px-3 py-2">Saldo Pendiente</th>
-                  <th class="px-3 py-2">Riesgo</th>
-                  <th class="px-3 py-2">Asistencia</th>
+                  <th class="px-3 py-2.5">Código</th>
+                  <th class="px-3 py-2.5">Estudiante</th>
+                  <th class="px-3 py-2.5">Curso</th>
+                  <th class="px-3 py-2.5">Representante</th>
+                  <th class="px-3 py-2.5">Saldo Pendiente</th>
+                  <th class="px-3 py-2.5">Riesgo</th>
+                  <th class="px-3 py-2.5">Asistencia</th>
                 </tr>
               </thead>
-              <tbody id="students-table" class="divide-y divide-slate-800"></tbody>
+              <tbody id="students-table" class="divide-y divide-sky-200/10"></tbody>
             </table>
           </div>
         </div>
       </section>
 
       <!-- 3. REPRESENTANTES -->
-      <section id="tab-representantes" class="tab-view hidden space-y-6">
-        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
-          <h3 class="font-bold text-white mb-3">Crear Representante</h3>
+      <section id="tab-representantes" class="tab-view hidden animate-view space-y-6">
+        <div class="glass-panel p-5 rounded-2xl">
+          <h3 class="font-display font-bold text-white mb-3">Crear Representante</h3>
           <form onsubmit="createGuardian(event)" class="grid grid-cols-1 md:grid-cols-5 gap-3">
-            <input id="gd-name" required placeholder="Nombre completo" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
-            <input id="gd-ced" required placeholder="Identificación" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
-            <input id="gd-email" required type="email" placeholder="Correo" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
-            <input id="gd-phone" required placeholder="Teléfono" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
-            <button type="submit" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-lg px-4 py-2 text-sm">Registrar Representante</button>
+            <input id="gd-name" required placeholder="Nombre completo" class="glass-input rounded-xl px-3 py-2 text-sm" />
+            <input id="gd-ced" required placeholder="Identificación" class="glass-input rounded-xl px-3 py-2 text-sm" />
+            <input id="gd-email" required type="email" placeholder="Correo" class="glass-input rounded-xl px-3 py-2 text-sm" />
+            <input id="gd-phone" required placeholder="Teléfono" class="glass-input rounded-xl px-3 py-2 text-sm" />
+            <button type="submit" class="btn-liquid-primary rounded-xl px-4 py-2 text-sm cursor-pointer">Registrar Representante</button>
           </form>
         </div>
 
-        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto">
-          <h3 class="font-bold text-white mb-3">Representantes</h3>
-          <table class="w-full text-xs text-left">
-            <thead class="bg-slate-950 text-slate-400 uppercase">
-              <tr>
-                <th class="px-3 py-2">Código</th>
-                <th class="px-3 py-2">Nombre</th>
-                <th class="px-3 py-2">Contacto</th>
-                <th class="px-3 py-2">Estudiantes</th>
-                <th class="px-3 py-2">Saldo</th>
-                <th class="px-3 py-2">Puntos / Racha</th>
-              </tr>
-            </thead>
-            <tbody id="guardians-table" class="divide-y divide-slate-800"></tbody>
-          </table>
+        <div class="glass-panel p-5 rounded-2xl overflow-x-auto">
+          <h3 class="font-display font-bold text-white mb-3">Representantes</h3>
+          <div class="rounded-xl border border-sky-200/15 overflow-hidden">
+            <table class="glass-table w-full text-xs text-left">
+              <thead class="text-sky-200 uppercase">
+                <tr>
+                  <th class="px-3 py-2.5">Código</th>
+                  <th class="px-3 py-2.5">Nombre</th>
+                  <th class="px-3 py-2.5">Contacto</th>
+                  <th class="px-3 py-2.5">Estudiantes</th>
+                  <th class="px-3 py-2.5">Saldo</th>
+                  <th class="px-3 py-2.5">Puntos / Racha</th>
+                </tr>
+              </thead>
+              <tbody id="guardians-table" class="divide-y divide-sky-200/10"></tbody>
+            </table>
+          </div>
         </div>
       </section>
 
       <!-- 4. PENSIONES -->
-      <section id="tab-pensiones" class="tab-view hidden space-y-6">
+      <section id="tab-pensiones" class="tab-view hidden animate-view space-y-6">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
-            <h3 class="font-bold text-white mb-3">Asignar Mensualidad</h3>
+          <div class="glass-panel p-5 rounded-2xl">
+            <h3 class="font-display font-bold text-white mb-3">Asignar Mensualidad</h3>
             <form onsubmit="createInvoice(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <select id="inv-student" required class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white sm:col-span-2"></select>
-              <input id="inv-month" required value="2026-12" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
-              <input id="inv-concept" required value="Pensión Diciembre 2026" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
-              <input id="inv-amount" required type="number" step="0.01" value="80.00" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
-              <input id="inv-due" required type="date" value="2026-12-05" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
-              <button type="submit" class="sm:col-span-2 bg-blue-700 hover:bg-blue-600 text-white font-bold rounded-lg px-4 py-2 text-sm">Crear Mensualidad</button>
+              <select id="inv-student" required class="glass-input rounded-xl px-3 py-2 text-sm sm:col-span-2"></select>
+              <input id="inv-month" required value="2026-12" class="glass-input rounded-xl px-3 py-2 text-sm" />
+              <input id="inv-concept" required value="Pensión Diciembre 2026" class="glass-input rounded-xl px-3 py-2 text-sm" />
+              <input id="inv-amount" required type="number" step="0.01" value="80.00" class="glass-input rounded-xl px-3 py-2 text-sm" />
+              <input id="inv-due" required type="date" value="2026-12-05" class="glass-input rounded-xl px-3 py-2 text-sm" />
+              <button type="submit" class="sm:col-span-2 btn-liquid-secondary rounded-xl px-4 py-2.5 text-sm font-bold cursor-pointer">Crear Mensualidad</button>
             </form>
           </div>
 
-          <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
-            <h3 class="font-bold text-white mb-3">Registrar Pago (Total o Parcial)</h3>
+          <div class="glass-panel p-5 rounded-2xl">
+            <h3 class="font-display font-bold text-white mb-3">Registrar Pago (Total o Parcial)</h3>
             <form onsubmit="registerPayment(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <select id="pay-invoice" required class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white sm:col-span-2"></select>
-              <input id="pay-amount" required type="number" step="0.01" placeholder="Monto ($)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
-              <select id="pay-method" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+              <select id="pay-invoice" required class="glass-input rounded-xl px-3 py-2 text-sm sm:col-span-2"></select>
+              <input id="pay-amount" required type="number" step="0.01" placeholder="Monto ($)" class="glass-input rounded-xl px-3 py-2 text-sm" />
+              <select id="pay-method" class="glass-input rounded-xl px-3 py-2 text-sm">
                 <option>Transferencia Bancaria</option>
                 <option>Depósito</option>
                 <option>Pago en Caja</option>
               </select>
-              <input id="pay-ref" placeholder="Referencia / Comprobante" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
-              <input id="pay-date" type="date" value="2026-11-27" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
-              <button type="submit" class="sm:col-span-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-lg px-4 py-2 text-sm">Registrar Pago</button>
+              <input id="pay-ref" placeholder="Referencia / Comprobante" class="glass-input rounded-xl px-3 py-2 text-sm" />
+              <input id="pay-date" type="date" value="2026-11-27" class="glass-input rounded-xl px-3 py-2 text-sm" />
+              <button type="submit" class="sm:col-span-2 btn-liquid-primary rounded-xl px-4 py-2.5 text-sm cursor-pointer">Registrar Pago</button>
             </form>
           </div>
         </div>
 
-        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto">
+        <div class="glass-panel p-5 rounded-2xl overflow-x-auto">
           <div class="flex items-center justify-between mb-3">
-            <h3 class="font-bold text-white">Mensualidades</h3>
-            <select id="inv-filter-status" onchange="loadInvoices()" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white">
+            <h3 class="font-display font-bold text-white">Mensualidades</h3>
+            <select id="inv-filter-status" onchange="loadInvoices()" class="glass-input rounded-xl px-3 py-1.5 text-xs">
               <option value="">Todos</option>
               <option value="VENCIDO">VENCIDO</option>
               <option value="PARCIAL">PARCIAL</option>
@@ -307,192 +681,204 @@
               <option value="PAGADO">PAGADO</option>
             </select>
           </div>
-          <table class="w-full text-xs text-left">
-            <thead class="bg-slate-950 text-slate-400 uppercase">
-              <tr>
-                <th class="px-3 py-2">Código</th>
-                <th class="px-3 py-2">Estudiante</th>
-                <th class="px-3 py-2">Concepto</th>
-                <th class="px-3 py-2">Vencimiento</th>
-                <th class="px-3 py-2">Valor</th>
-                <th class="px-3 py-2">Pagado</th>
-                <th class="px-3 py-2">Saldo</th>
-                <th class="px-3 py-2">Estado</th>
-              </tr>
-            </thead>
-            <tbody id="invoices-table" class="divide-y divide-slate-800"></tbody>
-          </table>
+          <div class="rounded-xl border border-sky-200/15 overflow-hidden">
+            <table class="glass-table w-full text-xs text-left">
+              <thead class="text-sky-200 uppercase">
+                <tr>
+                  <th class="px-3 py-2.5">Código</th>
+                  <th class="px-3 py-2.5">Estudiante</th>
+                  <th class="px-3 py-2.5">Concepto</th>
+                  <th class="px-3 py-2.5">Vencimiento</th>
+                  <th class="px-3 py-2.5">Valor</th>
+                  <th class="px-3 py-2.5">Pagado</th>
+                  <th class="px-3 py-2.5">Saldo</th>
+                  <th class="px-3 py-2.5">Estado</th>
+                </tr>
+              </thead>
+              <tbody id="invoices-table" class="divide-y divide-sky-200/10"></tbody>
+            </table>
+          </div>
         </div>
       </section>
 
       <!-- 5. COBRANZA -->
-      <section id="tab-cobranza" class="tab-view hidden space-y-6">
-        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 flex flex-wrap items-center justify-between gap-4">
+      <section id="tab-cobranza" class="tab-view hidden animate-view space-y-6">
+        <div class="glass-panel p-5 rounded-2xl flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h3 class="font-bold text-white">Motor de Cobranza Inteligente (WF01)</h3>
-            <p class="text-xs text-slate-400">3d antes: preventivo · Día 0: vencimiento · +3d: seguimiento · +7d: tarea prioritaria · +15d: escalamiento.</p>
+            <h3 class="font-display font-bold text-white">Motor de Cobranza Inteligente (WF01)</h3>
+            <p class="text-xs text-sky-200/80 mt-0.5">3d antes: preventivo · Día 0: vencimiento · +3d: seguimiento · +7d: tarea prioritaria · +15d: escalamiento.</p>
           </div>
-          <div class="flex gap-2">
-            <button onclick="simulateEventFailure()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-semibold">Simular Fallo Evento</button>
-            <button onclick="recoverPendingEvents()" class="px-3 py-2 rounded-lg bg-blue-700 hover:bg-blue-600 text-white text-xs font-semibold">Recuperar Eventos</button>
-            <button onclick="runCollectionsEngine()" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">Ejecutar Cobranza</button>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="simulateEventFailure()" class="btn-liquid-secondary px-3.5 py-2 rounded-xl text-amber-200 text-xs font-semibold cursor-pointer">Simular Fallo Evento</button>
+            <button onclick="recoverPendingEvents()" class="btn-liquid-secondary px-3.5 py-2 rounded-xl text-sky-100 text-xs font-semibold cursor-pointer">Recuperar Eventos</button>
+            <button onclick="runCollectionsEngine()" class="btn-liquid-primary px-4 py-2 rounded-xl text-xs cursor-pointer">Ejecutar Cobranza</button>
           </div>
         </div>
 
-        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto">
-          <h3 class="font-bold text-white mb-3">Bandeja de Notificaciones</h3>
-          <table class="w-full text-xs text-left">
-            <thead class="bg-slate-950 text-slate-400 uppercase">
-              <tr>
-                <th class="px-3 py-2">ID</th>
-                <th class="px-3 py-2">Representante</th>
-                <th class="px-3 py-2">Estudiante</th>
-                <th class="px-3 py-2">Mensualidad</th>
-                <th class="px-3 py-2">Saldo</th>
-                <th class="px-3 py-2">Regla</th>
-                <th class="px-3 py-2">Canal</th>
-                <th class="px-3 py-2">Mensaje</th>
-              </tr>
-            </thead>
-            <tbody id="notifications-table" class="divide-y divide-slate-800"></tbody>
-          </table>
+        <div class="glass-panel p-5 rounded-2xl overflow-x-auto">
+          <h3 class="font-display font-bold text-white mb-3">Bandeja de Notificaciones</h3>
+          <div class="rounded-xl border border-sky-200/15 overflow-hidden">
+            <table class="glass-table w-full text-xs text-left">
+              <thead class="text-sky-200 uppercase">
+                <tr>
+                  <th class="px-3 py-2.5">ID</th>
+                  <th class="px-3 py-2.5">Representante</th>
+                  <th class="px-3 py-2.5">Estudiante</th>
+                  <th class="px-3 py-2.5">Mensualidad</th>
+                  <th class="px-3 py-2.5">Saldo</th>
+                  <th class="px-3 py-2.5">Regla</th>
+                  <th class="px-3 py-2.5">Canal</th>
+                  <th class="px-3 py-2.5">Mensaje</th>
+                </tr>
+              </thead>
+              <tbody id="notifications-table" class="divide-y divide-sky-200/10"></tbody>
+            </table>
+          </div>
         </div>
 
-        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto">
-          <h3 class="font-bold text-white mb-3">Cola de Eventos n8n (Persistencia y Recuperación)</h3>
-          <table class="w-full text-xs text-left">
-            <thead class="bg-slate-950 text-slate-400 uppercase">
-              <tr>
-                <th class="px-3 py-2">Evento</th>
-                <th class="px-3 py-2">Workflow</th>
-                <th class="px-3 py-2">Tipo</th>
-                <th class="px-3 py-2">Estado</th>
-                <th class="px-3 py-2">Intentos</th>
-                <th class="px-3 py-2">Detalle</th>
-              </tr>
-            </thead>
-            <tbody id="events-table" class="divide-y divide-slate-800"></tbody>
-          </table>
+        <div class="glass-panel p-5 rounded-2xl overflow-x-auto">
+          <h3 class="font-display font-bold text-white mb-3">Cola de Eventos n8n (Persistencia y Recuperación)</h3>
+          <div class="rounded-xl border border-sky-200/15 overflow-hidden">
+            <table class="glass-table w-full text-xs text-left">
+              <thead class="text-sky-200 uppercase">
+                <tr>
+                  <th class="px-3 py-2.5">Evento</th>
+                  <th class="px-3 py-2.5">Workflow</th>
+                  <th class="px-3 py-2.5">Tipo</th>
+                  <th class="px-3 py-2.5">Estado</th>
+                  <th class="px-3 py-2.5">Intentos</th>
+                  <th class="px-3 py-2.5">Detalle</th>
+                </tr>
+              </thead>
+              <tbody id="events-table" class="divide-y divide-sky-200/10"></tbody>
+            </table>
+          </div>
         </div>
       </section>
 
       <!-- 6. ALERTAS -->
-      <section id="tab-alertas" class="tab-view hidden space-y-6">
-        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto">
-          <h3 class="font-bold text-white mb-3">Alertas de Riesgo (VERDE 0–29 · AMARILLO 30–59 · ROJO 60–100)</h3>
-          <table class="w-full text-xs text-left">
-            <thead class="bg-slate-950 text-slate-400 uppercase">
-              <tr>
-                <th class="px-3 py-2">Código</th>
-                <th class="px-3 py-2">Estudiante</th>
-                <th class="px-3 py-2">Riesgo</th>
-                <th class="px-3 py-2">Factores</th>
-                <th class="px-3 py-2">Responsable</th>
-                <th class="px-3 py-2">Estado</th>
-                <th class="px-3 py-2">Acción</th>
-              </tr>
-            </thead>
-            <tbody id="alerts-table" class="divide-y divide-slate-800"></tbody>
-          </table>
+      <section id="tab-alertas" class="tab-view hidden animate-view space-y-6">
+        <div class="glass-panel p-5 rounded-2xl overflow-x-auto">
+          <h3 class="font-display font-bold text-white mb-3">Alertas de Riesgo (VERDE 0–29 · AMARILLO 30–59 · ROJO 60–100)</h3>
+          <div class="rounded-xl border border-sky-200/15 overflow-hidden">
+            <table class="glass-table w-full text-xs text-left">
+              <thead class="text-sky-200 uppercase">
+                <tr>
+                  <th class="px-3 py-2.5">Código</th>
+                  <th class="px-3 py-2.5">Estudiante</th>
+                  <th class="px-3 py-2.5">Riesgo</th>
+                  <th class="px-3 py-2.5">Factores</th>
+                  <th class="px-3 py-2.5">Responsable</th>
+                  <th class="px-3 py-2.5">Estado</th>
+                  <th class="px-3 py-2.5">Acción</th>
+                </tr>
+              </thead>
+              <tbody id="alerts-table" class="divide-y divide-sky-200/10"></tbody>
+            </table>
+          </div>
         </div>
       </section>
 
       <!-- 7. SEGUIMIENTO -->
-      <section id="tab-seguimiento" class="tab-view hidden space-y-6">
-        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto">
+      <section id="tab-seguimiento" class="tab-view hidden animate-view space-y-6">
+        <div class="glass-panel p-5 rounded-2xl overflow-x-auto">
           <div class="flex items-center justify-between mb-3">
-            <h3 class="font-bold text-white">Tareas de Seguimiento (WF05)</h3>
-            <button onclick="runFollowupCheck()" class="px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-600 text-white text-xs font-semibold">Revisar Tareas</button>
+            <h3 class="font-display font-bold text-white">Tareas de Seguimiento (WF05)</h3>
+            <button onclick="runFollowupCheck()" class="btn-liquid-secondary px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">Revisar Tareas</button>
           </div>
-          <table class="w-full text-xs text-left">
-            <thead class="bg-slate-950 text-slate-400 uppercase">
-              <tr>
-                <th class="px-3 py-2">Tarea</th>
-                <th class="px-3 py-2">Estudiante</th>
-                <th class="px-3 py-2">Prioridad</th>
-                <th class="px-3 py-2">Responsable</th>
-                <th class="px-3 py-2">Límite</th>
-                <th class="px-3 py-2">Estado</th>
-                <th class="px-3 py-2">Resultado</th>
-              </tr>
-            </thead>
-            <tbody id="tasks-table" class="divide-y divide-slate-800"></tbody>
-          </table>
+          <div class="rounded-xl border border-sky-200/15 overflow-hidden">
+            <table class="glass-table w-full text-xs text-left">
+              <thead class="text-sky-200 uppercase">
+                <tr>
+                  <th class="px-3 py-2.5">Tarea</th>
+                  <th class="px-3 py-2.5">Estudiante</th>
+                  <th class="px-3 py-2.5">Prioridad</th>
+                  <th class="px-3 py-2.5">Responsable</th>
+                  <th class="px-3 py-2.5">Límite</th>
+                  <th class="px-3 py-2.5">Estado</th>
+                  <th class="px-3 py-2.5">Resultado</th>
+                </tr>
+              </thead>
+              <tbody id="tasks-table" class="divide-y divide-sky-200/10"></tbody>
+            </table>
+          </div>
         </div>
       </section>
 
       <!-- 8. INCENTIVOS -->
-      <section id="tab-incentivos" class="tab-view hidden space-y-6">
+      <section id="tab-incentivos" class="tab-view hidden animate-view space-y-6">
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
-            <h3 class="font-bold text-white mb-3">Cumplimiento Puntual</h3>
-            <div id="incentives-leaderboard" class="space-y-2"></div>
+          <div class="glass-panel p-5 rounded-2xl">
+            <h3 class="font-display font-bold text-white mb-3">Cumplimiento Puntual</h3>
+            <div id="incentives-leaderboard" class="space-y-2.5"></div>
           </div>
-          <div class="lg:col-span-2 bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto">
-            <h3 class="font-bold text-white mb-3">Historial de Puntos y Beneficios (Aprobación Institucional)</h3>
-            <table class="w-full text-xs text-left">
-              <thead class="bg-slate-950 text-slate-400 uppercase">
-                <tr>
-                  <th class="px-3 py-2">Representante</th>
-                  <th class="px-3 py-2">Puntos</th>
-                  <th class="px-3 py-2">Categoría</th>
-                  <th class="px-3 py-2">Beneficio</th>
-                  <th class="px-3 py-2">Estado</th>
-                </tr>
-              </thead>
-              <tbody id="incentives-table" class="divide-y divide-slate-800"></tbody>
-            </table>
+          <div class="lg:col-span-2 glass-panel p-5 rounded-2xl overflow-x-auto">
+            <h3 class="font-display font-bold text-white mb-3">Historial de Puntos y Beneficios (Aprobación Institucional)</h3>
+            <div class="rounded-xl border border-sky-200/15 overflow-hidden">
+              <table class="glass-table w-full text-xs text-left">
+                <thead class="text-sky-200 uppercase">
+                  <tr>
+                    <th class="px-3 py-2.5">Representante</th>
+                    <th class="px-3 py-2.5">Puntos</th>
+                    <th class="px-3 py-2.5">Categoría</th>
+                    <th class="px-3 py-2.5">Beneficio</th>
+                    <th class="px-3 py-2.5">Estado</th>
+                  </tr>
+                </thead>
+                <tbody id="incentives-table" class="divide-y divide-sky-200/10"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
 
       <!-- 9. REPORTES (INCLUYE ENTREVISTAS DE CAMPO Y AUDITORÍA) -->
-      <section id="tab-reportes" class="tab-view hidden space-y-6">
-        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 space-y-4">
+      <section id="tab-reportes" class="tab-view hidden animate-view space-y-6">
+        <div class="glass-panel p-5 rounded-2xl space-y-4">
           <div class="flex items-center justify-between">
-            <h3 class="font-bold text-white">Reporte de Liquidez (WF04) y Auditoría</h3>
-            <button onclick="generateLiquidityReport()" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">Generar Reporte Liquidez</button>
+            <h3 class="font-display font-bold text-white">Reporte de Liquidez (WF04) y Auditoría</h3>
+            <button onclick="generateLiquidityReport()" class="btn-liquid-primary px-4 py-2 rounded-xl text-xs cursor-pointer">Generar Reporte Liquidez</button>
           </div>
           <div id="liquidity-summary" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs text-left">
-              <thead class="bg-slate-950 text-slate-400 uppercase">
+          <div class="overflow-x-auto rounded-xl border border-sky-200/15">
+            <table class="glass-table w-full text-xs text-left">
+              <thead class="text-sky-200 uppercase">
                 <tr>
-                  <th class="px-3 py-2">Fecha</th>
-                  <th class="px-3 py-2">Actor</th>
-                  <th class="px-3 py-2">Acción</th>
-                  <th class="px-3 py-2">Entidad</th>
-                  <th class="px-3 py-2">Detalle</th>
+                  <th class="px-3 py-2.5">Fecha</th>
+                  <th class="px-3 py-2.5">Actor</th>
+                  <th class="px-3 py-2.5">Acción</th>
+                  <th class="px-3 py-2.5">Entidad</th>
+                  <th class="px-3 py-2.5">Detalle</th>
                 </tr>
               </thead>
-              <tbody id="audit-table" class="divide-y divide-slate-800"></tbody>
+              <tbody id="audit-table" class="divide-y divide-sky-200/10"></tbody>
             </table>
           </div>
         </div>
 
-        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 space-y-4">
-          <h3 class="font-bold text-white">Registro de Entrevistas / Investigación de Campo (C1)</h3>
+        <div class="glass-panel p-5 rounded-2xl space-y-4">
+          <h3 class="font-display font-bold text-white">Registro de Entrevistas / Investigación de Campo (C1)</h3>
           <form onsubmit="saveInterview(event)" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-            <input id="int-inst" required placeholder="Institución" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-            <input id="int-role" required placeholder="Cargo del entrevistado" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-            <input id="int-date" required type="date" value="2026-11-27" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-            <input id="int-prob" required placeholder="Problema identificado" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-            <input id="int-method" required placeholder="Método actual de cobranza" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-            <input id="int-time" required placeholder="Tiempo invertido" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-            <input id="int-freq" required placeholder="Frecuencia de atrasos" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-            <input id="int-diff" required placeholder="Dificultades principales" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-            <input id="int-need" required placeholder="Necesidad prioritaria" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-            <input id="int-obs" placeholder="Observaciones" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white md:col-span-2" />
-            <button type="submit" class="bg-blue-700 hover:bg-blue-600 text-white font-bold rounded-lg px-4 py-2">Guardar Entrevista</button>
+            <input id="int-inst" required placeholder="Institución" class="glass-input rounded-xl px-3 py-2" />
+            <input id="int-role" required placeholder="Cargo del entrevistado" class="glass-input rounded-xl px-3 py-2" />
+            <input id="int-date" required type="date" value="2026-11-27" class="glass-input rounded-xl px-3 py-2" />
+            <input id="int-prob" required placeholder="Problema identificado" class="glass-input rounded-xl px-3 py-2" />
+            <input id="int-method" required placeholder="Método actual de cobranza" class="glass-input rounded-xl px-3 py-2" />
+            <input id="int-time" required placeholder="Tiempo invertido" class="glass-input rounded-xl px-3 py-2" />
+            <input id="int-freq" required placeholder="Frecuencia de atrasos" class="glass-input rounded-xl px-3 py-2" />
+            <input id="int-diff" required placeholder="Dificultades principales" class="glass-input rounded-xl px-3 py-2" />
+            <input id="int-need" required placeholder="Necesidad prioritaria" class="glass-input rounded-xl px-3 py-2" />
+            <input id="int-obs" placeholder="Observaciones" class="glass-input rounded-xl px-3 py-2 md:col-span-2" />
+            <button type="submit" class="btn-liquid-secondary rounded-xl px-4 py-2 font-bold cursor-pointer">Guardar Entrevista</button>
           </form>
-          <div id="interviews-list" class="space-y-2 text-xs"></div>
+          <div id="interviews-list" class="space-y-2.5 text-xs"></div>
         </div>
       </section>
 
       <!-- 10. CONFIGURACIÓN -->
-      <section id="tab-configuracion" class="tab-view hidden space-y-6">
-        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 max-w-3xl">
-          <h3 class="font-bold text-white mb-3">Reglas Configurables del Sistema</h3>
+      <section id="tab-configuracion" class="tab-view hidden animate-view space-y-6">
+        <div class="glass-panel p-6 rounded-2xl max-w-3xl">
+          <h3 class="font-display font-bold text-white mb-4">Reglas Configurables del Sistema</h3>
           <form onsubmit="saveRules(event)" id="rules-form" class="space-y-3"></form>
         </div>
       </section>
@@ -501,47 +887,47 @@
   </main>
 
   <!-- MODAL MODO DEMO HACKATHON -->
-  <div id="demo-modal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-6 space-y-5">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+  <div id="demo-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-2xl w-full p-6 space-y-5 animate-view border border-sky-300/35">
+      <div class="flex items-center justify-between border-b border-sky-200/15 pb-3">
         <div>
-          <span class="text-xs font-bold uppercase text-emerald-400">Reproducible sobre SQLite</span>
-          <h3 class="text-lg font-bold text-white">MODO DEMO HACKATHON — EDUFLUJO 360</h3>
+          <span class="text-xs font-bold uppercase tracking-wider text-cyan-300">Simulación Interactiva en Vivo</span>
+          <h3 class="font-display text-lg font-extrabold text-white">MODO DEMO HACKATHON — EDUFLUJO 360</h3>
         </div>
-        <button onclick="closeDemoModal()" class="text-slate-400 hover:text-white font-bold">✕</button>
+        <button onclick="closeDemoModal()" class="w-8 h-8 rounded-full bg-sky-400/15 hover:bg-sky-400/30 text-sky-100 font-bold flex items-center justify-center cursor-pointer">✕</button>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-        <div class="border border-slate-800 bg-slate-950 rounded-xl p-4 flex flex-col justify-between">
+        <div class="glass-card-interactive rounded-2xl p-4 flex flex-col justify-between">
           <div>
-            <span class="font-bold text-sky-400">ESCENARIO A — COBRANZA</span>
-            <p class="text-slate-300 mt-2"><strong>Familia Pérez:</strong> 2 mensualidades ($160) + 1 próxima a vencer. Ejecuta cobranza, envía evento, crea tarea y actualiza dashboard.</p>
+            <span class="font-bold text-sky-300">ESCENARIO A — COBRANZA</span>
+            <p class="text-sky-100/85 mt-2 leading-relaxed"><strong>Familia Pérez:</strong> 2 mensualidades ($160) + 1 próxima a vencer. Ejecuta cobranza, envía evento, crea tarea y actualiza dashboard.</p>
           </div>
-          <button onclick="runDemo('A')" class="mt-4 w-full py-2 rounded-lg bg-blue-700 hover:bg-blue-600 text-white font-bold">Ejecutar Escenario A</button>
+          <button onclick="runDemo('A')" class="mt-4 w-full py-2.5 rounded-xl btn-liquid-secondary font-bold cursor-pointer">Ejecutar Escenario A</button>
         </div>
 
-        <div class="border border-slate-800 bg-slate-950 rounded-xl p-4 flex flex-col justify-between">
+        <div class="glass-card-interactive rounded-2xl p-4 flex flex-col justify-between">
           <div>
-            <span class="font-bold text-rose-400">ESCENARIO B — ALERTA TEMPRANA</span>
-            <p class="text-slate-300 mt-2"><strong>Familia Gómez:</strong> 2 mensualidades + 5 ausencias + falta de respuesta. Calcula riesgo alto, explica factores y asigna tarea.</p>
+            <span class="font-bold text-rose-300">ESCENARIO B — ALERTA TEMPRANA</span>
+            <p class="text-sky-100/85 mt-2 leading-relaxed"><strong>Familia Gómez:</strong> 2 mensualidades + 5 ausencias + falta de respuesta. Calcula riesgo alto, explica factores y asigna tarea.</p>
           </div>
-          <button onclick="runDemo('B')" class="mt-4 w-full py-2 rounded-lg bg-rose-700 hover:bg-rose-600 text-white font-bold">Ejecutar Escenario B</button>
+          <button onclick="runDemo('B')" class="mt-4 w-full py-2.5 rounded-xl bg-rose-600/80 hover:bg-rose-500 border border-rose-300/40 text-white font-bold cursor-pointer">Ejecutar Escenario B</button>
         </div>
 
-        <div class="border border-slate-800 bg-slate-950 rounded-xl p-4 flex flex-col justify-between">
+        <div class="glass-card-interactive rounded-2xl p-4 flex flex-col justify-between">
           <div>
-            <span class="font-bold text-emerald-400">ESCENARIO C — INCENTIVO</span>
-            <p class="text-slate-300 mt-2"><strong>Familia Torres:</strong> Pago puntual e historial de cumplimiento. Registra pago, asigna puntos y genera reconocimiento.</p>
+            <span class="font-bold text-cyan-300">ESCENARIO C — INCENTIVO</span>
+            <p class="text-sky-100/85 mt-2 leading-relaxed"><strong>Familia Torres:</strong> Pago puntual e historial de cumplimiento. Registra pago, asigna puntos y genera reconocimiento.</p>
           </div>
-          <button onclick="runDemo('C')" class="mt-4 w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold">Ejecutar Escenario C</button>
+          <button onclick="runDemo('C')" class="mt-4 w-full py-2.5 rounded-xl btn-liquid-primary cursor-pointer">Ejecutar Escenario C</button>
         </div>
       </div>
 
-      <div id="demo-output" class="hidden p-3 rounded-xl bg-slate-950 border border-slate-800 text-emerald-300 text-xs font-mono"></div>
+      <div id="demo-output" class="hidden p-3.5 rounded-2xl bg-slate-950/70 border border-cyan-300/35 text-cyan-200 text-xs font-mono"></div>
 
-      <div class="flex items-center justify-between pt-3 border-t border-slate-800">
-        <button id="btn-demo-reset" onclick="resetDemo()" class="px-4 py-2 rounded-lg bg-rose-950 hover:bg-rose-900 text-rose-200 text-xs font-bold">Reiniciar Escenario / DEMO</button>
-        <button onclick="closeDemoModal()" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-xs">Cerrar</button>
+      <div class="flex items-center justify-between pt-3 border-t border-sky-200/15">
+        <button id="btn-demo-reset" onclick="resetDemo()" class="px-4 py-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-400/30 text-rose-200 text-xs font-bold cursor-pointer">Reiniciar Escenario / DEMO</button>
+        <button onclick="closeDemoModal()" class="btn-liquid-secondary px-4 py-2 rounded-xl text-xs cursor-pointer">Cerrar</button>
       </div>
     </div>
   </div>
@@ -549,6 +935,15 @@
   <script>
     let incomeChartInstance = null;
     let riskChartInstance = null;
+
+    // Efecto Spotlight líquido al mover el cursor sobre tarjetas interactivas
+    document.addEventListener('mousemove', (e) => {
+      const card = e.target.closest('.glass-card-interactive');
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+      card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+    });
 
     function showToast(msg) {
       const t = document.getElementById('toast');
@@ -563,7 +958,11 @@
         btn.classList.add('active');
         const tab = btn.dataset.tab;
         document.querySelectorAll('.tab-view').forEach(v => v.classList.add('hidden'));
-        document.getElementById('tab-' + tab).classList.remove('hidden');
+        const activeView = document.getElementById('tab-' + tab);
+        activeView.classList.remove('hidden');
+        activeView.classList.remove('animate-view');
+        void activeView.offsetWidth;
+        activeView.classList.add('animate-view');
         if (tab === 'dashboard') loadDashboard();
         if (tab === 'estudiantes') loadStudents();
         if (tab === 'representantes') loadGuardians();
@@ -590,11 +989,11 @@
       const savedMoney = savedHours * rate;
 
       document.getElementById('sim-result').innerHTML = `
-        <div class="p-3 rounded-lg bg-slate-950 border border-slate-800"><span class="text-slate-400">Minutos manuales:</span><div class="font-bold text-white mt-1">${manualMin.toFixed(1)} min</div></div>
-        <div class="p-3 rounded-lg bg-slate-950 border border-slate-800"><span class="text-slate-400">Minutos automatizados:</span><div class="font-bold text-white mt-1">${autoMin.toFixed(1)} min</div></div>
-        <div class="p-3 rounded-lg bg-slate-950 border border-slate-800"><span class="text-slate-400">Minutos ahorrados:</span><div class="font-bold text-emerald-400 mt-1">${savedMin.toFixed(1)} min</div></div>
-        <div class="p-3 rounded-lg bg-slate-950 border border-slate-800"><span class="text-slate-400">Horas liberadas:</span><div class="font-bold text-sky-400 mt-1">${savedHours.toFixed(2)} h</div></div>
-        <div class="p-3 rounded-lg bg-slate-950 border border-slate-800"><span class="text-slate-400">Ahorro estimado:</span><div class="font-bold text-emerald-400 mt-1">$${savedMoney.toFixed(2)}</div></div>
+        <div class="glass-card-interactive p-3.5 rounded-xl"><span class="text-sky-200/75">Minutos manuales:</span><div class="font-display font-bold text-white text-sm mt-1">${manualMin.toFixed(1)} min</div></div>
+        <div class="glass-card-interactive p-3.5 rounded-xl"><span class="text-sky-200/75">Minutos automatizados:</span><div class="font-display font-bold text-white text-sm mt-1">${autoMin.toFixed(1)} min</div></div>
+        <div class="glass-card-interactive p-3.5 rounded-xl"><span class="text-sky-200/75">Minutos ahorrados:</span><div class="font-display font-bold text-cyan-300 text-sm mt-1">${savedMin.toFixed(1)} min</div></div>
+        <div class="glass-card-interactive p-3.5 rounded-xl"><span class="text-sky-200/75">Horas liberadas:</span><div class="font-display font-bold text-sky-300 text-sm mt-1">${savedHours.toFixed(2)} h</div></div>
+        <div class="glass-card-interactive p-3.5 rounded-xl"><span class="text-sky-200/75">Ahorro estimado:</span><div class="font-display font-bold text-emerald-300 text-sm mt-1">$${savedMoney.toFixed(2)}</div></div>
       `;
     }
 
@@ -631,6 +1030,25 @@
       loadDashboard();
     }
 
+    function animateKpiValues() {
+      document.querySelectorAll('[data-target-num]').forEach(el => {
+        const target = parseFloat(el.dataset.targetNum);
+        const prefix = el.dataset.prefix || '';
+        const suffix = el.dataset.suffix || '';
+        const decimals = parseInt(el.dataset.decimals || '0', 10);
+        const duration = 650;
+        const start = performance.now();
+        function tick(now) {
+          const progress = Math.min((now - start) / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          const current = target * eased;
+          el.textContent = prefix + current.toFixed(decimals) + suffix;
+          if (progress < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      });
+    }
+
     async function loadDashboard() {
       const params = new URLSearchParams({
         month: document.getElementById('f-month').value,
@@ -642,36 +1060,60 @@
       const data = await fetch('/api/dashboard?' + params.toString()).then(r => r.json());
       const k = data.kpis;
       const cards = [
-        { label: 'Total Estudiantes', val: k.students_count, color: 'text-white' },
-        { label: 'Total Representantes', val: k.guardians_count, color: 'text-white' },
-        { label: 'Ingresos Cobrados', val: '$' + k.collected_income.toFixed(2), color: 'text-emerald-400' },
-        { label: 'Ingresos Proyectados', val: '$' + k.projected_income.toFixed(2), color: 'text-sky-400' },
-        { label: 'Cartera Pendiente', val: '$' + k.pending_portfolio.toFixed(2), color: 'text-amber-300' },
-        { label: 'Cartera Vencida', val: '$' + k.overdue_portfolio.toFixed(2), color: 'text-rose-400' },
-        { label: '% Recuperación', val: k.recovery_rate + '%', color: 'text-emerald-400' },
-        { label: 'Próximas a Vencer', val: k.upcoming_invoices, color: 'text-sky-300' },
-        { label: 'Alertas Financieras', val: k.open_alerts, color: 'text-rose-400' },
-        { label: 'Tareas Pendientes', val: k.pending_tasks, color: 'text-amber-300' }
+        { label: 'Total Estudiantes', num: k.students_count, dec: 0, pre: '', suf: '', color: 'text-white', bar: 100, barColor: 'from-sky-300 to-blue-500' },
+        { label: 'Total Representantes', num: k.guardians_count, dec: 0, pre: '', suf: '', color: 'text-sky-100', bar: 100, barColor: 'from-cyan-300 to-sky-500' },
+        { label: 'Ingresos Cobrados', num: k.collected_income, dec: 2, pre: '$', suf: '', color: 'text-cyan-300', bar: Math.min(100, k.recovery_rate), barColor: 'from-cyan-300 to-emerald-400' },
+        { label: 'Ingresos Proyectados', num: k.projected_income, dec: 2, pre: '$', suf: '', color: 'text-sky-300', bar: 100, barColor: 'from-sky-300 to-indigo-400' },
+        { label: 'Cartera Pendiente', num: k.pending_portfolio, dec: 2, pre: '$', suf: '', color: 'text-amber-200', bar: k.projected_income ? Math.min(100, (k.pending_portfolio / k.projected_income) * 100) : 0, barColor: 'from-amber-300 to-orange-400' },
+        { label: 'Cartera Vencida', num: k.overdue_portfolio, dec: 2, pre: '$', suf: '', color: 'text-rose-300', bar: k.projected_income ? Math.min(100, (k.overdue_portfolio / k.projected_income) * 100) : 0, barColor: 'from-rose-400 to-pink-500' },
+        { label: '% Recuperación', num: k.recovery_rate, dec: 2, pre: '', suf: '%', color: 'text-cyan-300', bar: Math.min(100, k.recovery_rate), barColor: 'from-sky-300 via-cyan-300 to-emerald-400' },
+        { label: 'Próximas a Vencer', num: k.upcoming_invoices, dec: 0, pre: '', suf: '', color: 'text-sky-200', bar: 65, barColor: 'from-sky-300 to-blue-500' },
+        { label: 'Alertas Financieras', num: k.open_alerts, dec: 0, pre: '', suf: '', color: 'text-rose-300', bar: Math.min(100, k.open_alerts * 6), barColor: 'from-rose-400 to-amber-400' },
+        { label: 'Tareas Pendientes', num: k.pending_tasks, dec: 0, pre: '', suf: '', color: 'text-amber-200', bar: Math.min(100, k.pending_tasks * 6), barColor: 'from-amber-300 to-sky-400' }
       ];
-      document.getElementById('kpi-grid').innerHTML = cards.map(c => `
-        <div class="bg-slate-900 p-4 rounded-xl border border-slate-800">
-          <p class="text-xs text-slate-400">${c.label}</p>
-          <p class="text-xl font-bold mt-1 ${c.color}">${c.val}</p>
+      document.getElementById('kpi-grid').innerHTML = cards.map((c, idx) => `
+        <div class="glass-card-interactive kpi-animate p-4 rounded-2xl flex flex-col justify-between" style="animation-delay: ${idx * 45}ms">
+          <div>
+            <p class="text-[11px] font-medium text-sky-200/80">${c.label}</p>
+            <p class="font-display text-xl font-extrabold mt-1.5 ${c.color}" data-target-num="${c.num}" data-decimals="${c.dec}" data-prefix="${c.pre}" data-suffix="${c.suf}">${c.pre}${Number(c.num).toFixed(c.dec)}${c.suf}</p>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-slate-950/60 mt-3 overflow-hidden border border-white/10">
+            <div class="h-full rounded-full bg-gradient-to-r ${c.barColor} transition-all duration-700" style="width: ${c.bar}%"></div>
+          </div>
         </div>
       `).join('');
+      animateKpiValues();
 
       if (incomeChartInstance) incomeChartInstance.destroy();
-      incomeChartInstance = new Chart(document.getElementById('incomeChart'), {
+      const ctxInc = document.getElementById('incomeChart').getContext('2d');
+      const gradProj = ctxInc.createLinearGradient(0, 0, 0, 260);
+      gradProj.addColorStop(0, 'rgba(140, 224, 250, 0.85)');
+      gradProj.addColorStop(1, 'rgba(14, 107, 168, 0.35)');
+      const gradColl = ctxInc.createLinearGradient(0, 0, 0, 260);
+      gradColl.addColorStop(0, 'rgba(92, 225, 230, 0.95)');
+      gradColl.addColorStop(1, 'rgba(16, 185, 129, 0.45)');
+      const gradOver = ctxInc.createLinearGradient(0, 0, 0, 260);
+      gradOver.addColorStop(0, 'rgba(251, 113, 133, 0.9)');
+      gradOver.addColorStop(1, 'rgba(190, 18, 60, 0.4)');
+
+      incomeChartInstance = new Chart(ctxInc, {
         type: 'bar',
         data: {
           labels: data.monthly_series.map(m => m.billing_month),
           datasets: [
-            { label: 'Proyectado ($)', data: data.monthly_series.map(m => m.projected), backgroundColor: '#64748b' },
-            { label: 'Cobrado ($)', data: data.monthly_series.map(m => m.collected), backgroundColor: '#10b981' },
-            { label: 'Vencido ($)', data: data.monthly_series.map(m => m.overdue), backgroundColor: '#f43f5e' }
+            { label: 'Proyectado ($)', data: data.monthly_series.map(m => m.projected), backgroundColor: gradProj, borderRadius: 8 },
+            { label: 'Cobrado ($)', data: data.monthly_series.map(m => m.collected), backgroundColor: gradColl, borderRadius: 8 },
+            { label: 'Vencido ($)', data: data.monthly_series.map(m => m.overdue), backgroundColor: gradOver, borderRadius: 8 }
           ]
         },
-        options: { responsive: true, plugins: { legend: { labels: { color: '#cbd5e1' } } }, scales: { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8' } } } }
+        options: {
+          responsive: true,
+          plugins: { legend: { labels: { color: '#d8f3ff', font: { family: 'Inter', weight: '600' } } } },
+          scales: {
+            x: { ticks: { color: '#9ed4f5' }, grid: { color: 'rgba(140, 224, 250, 0.08)' } },
+            y: { ticks: { color: '#9ed4f5' }, grid: { color: 'rgba(140, 224, 250, 0.08)' } }
+          }
+        }
       });
 
       if (riskChartInstance) riskChartInstance.destroy();
@@ -681,25 +1123,38 @@
         type: 'doughnut',
         data: {
           labels: ['VERDE (0–29)', 'AMARILLO (30–59)', 'ROJO (60–100)'],
-          datasets: [{ data: [rm.VERDE, rm.AMARILLO, rm.ROJO], backgroundColor: ['#10b981', '#f59e0b', '#f43f5e'] }]
+          datasets: [{
+            data: [rm.VERDE, rm.AMARILLO, rm.ROJO],
+            backgroundColor: ['rgba(92, 225, 230, 0.85)', 'rgba(251, 191, 36, 0.85)', 'rgba(251, 113, 133, 0.88)'],
+            borderColor: 'rgba(8, 28, 56, 0.9)',
+            borderWidth: 3,
+            hoverOffset: 8
+          }]
         },
-        options: { responsive: true, plugins: { legend: { labels: { color: '#cbd5e1' } } } }
+        options: {
+          cutout: '66%',
+          responsive: true,
+          plugins: { legend: { labels: { color: '#d8f3ff', font: { family: 'Inter', weight: '600' } } } }
+        }
       });
 
       document.getElementById('decision-recommendations').innerHTML = data.decision_center.recommendations.map(r => `
-        <div class="p-3 rounded-lg bg-slate-950 border border-blue-900 text-sky-200 text-xs">${r}</div>
+        <div class="p-3.5 rounded-xl bg-sky-950/55 border border-sky-300/25 text-sky-100 text-xs flex items-center gap-2.5 shadow-inner">
+          <span class="w-2 h-2 rounded-full bg-cyan-300 flex-shrink-0"></span>
+          <span>${r}</span>
+        </div>
       `).join('');
 
       document.getElementById('decision-table').innerHTML = data.decision_center.priority_alerts.map(a => `
         <tr>
-          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded font-bold badge-${a.risk_level}">${a.risk_level} (${a.risk_score})</span></td>
-          <td class="px-3 py-2 text-white font-medium">${a.student_name}</td>
-          <td class="px-3 py-2 text-slate-300">${a.factors.join(' · ')}</td>
-          <td class="px-3 py-2 font-bold text-white">$${Number(a.portfolio_value).toFixed(2)}</td>
-          <td class="px-3 py-2 text-slate-300">${a.recommended_action}</td>
-          <td class="px-3 py-2 text-slate-200">${a.assigned_to}</td>
-          <td class="px-3 py-2 text-slate-300">${a.due_date}</td>
-          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded badge-PENDIENTE">${a.status}</span></td>
+          <td class="px-3 py-2.5"><span class="px-2.5 py-0.5 rounded-full font-bold badge-${a.risk_level}">${a.risk_level} (${a.risk_score})</span></td>
+          <td class="px-3 py-2.5 text-white font-semibold">${a.student_name}</td>
+          <td class="px-3 py-2.5 text-sky-100/85">${a.factors.join(' · ')}</td>
+          <td class="px-3 py-2.5 font-bold text-white">$${Number(a.portfolio_value).toFixed(2)}</td>
+          <td class="px-3 py-2.5 text-sky-100/85">${a.recommended_action}</td>
+          <td class="px-3 py-2.5 text-sky-100">${a.assigned_to}</td>
+          <td class="px-3 py-2.5 text-sky-200/80">${a.due_date}</td>
+          <td class="px-3 py-2.5"><span class="px-2.5 py-0.5 rounded-full badge-PENDIENTE">${a.status}</span></td>
         </tr>
       `).join('');
     }
@@ -710,13 +1165,13 @@
       const rows = await fetch(`/api/students?q=${encodeURIComponent(q)}&risk_level=${encodeURIComponent(risk)}`).then(r => r.json());
       document.getElementById('students-table').innerHTML = rows.map(s => `
         <tr>
-          <td class="px-3 py-2 font-mono text-slate-400">${s.code}</td>
-          <td class="px-3 py-2 text-white font-medium">${s.full_name}</td>
-          <td class="px-3 py-2 text-slate-300">${s.course_name}</td>
-          <td class="px-3 py-2 text-slate-300">${s.guardian_name}</td>
-          <td class="px-3 py-2 font-bold text-white">$${Number(s.total_pending).toFixed(2)}</td>
-          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded font-bold badge-${s.risk_level}">${s.risk_level} (${s.risk_score})</span></td>
-          <td class="px-3 py-2"><button onclick="markAbsence(${s.id})" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-300">+ Ausencia</button></td>
+          <td class="px-3 py-2.5 font-mono text-sky-300/75">${s.code}</td>
+          <td class="px-3 py-2.5 text-white font-semibold">${s.full_name}</td>
+          <td class="px-3 py-2.5 text-sky-100/85">${s.course_name}</td>
+          <td class="px-3 py-2.5 text-sky-100/85">${s.guardian_name}</td>
+          <td class="px-3 py-2.5 font-bold text-white">$${Number(s.total_pending).toFixed(2)}</td>
+          <td class="px-3 py-2.5"><span class="px-2.5 py-0.5 rounded-full font-bold badge-${s.risk_level}">${s.risk_level} (${s.risk_score})</span></td>
+          <td class="px-3 py-2.5"><button onclick="markAbsence(${s.id})" class="btn-liquid-secondary px-2.5 py-1 rounded-lg text-amber-200 cursor-pointer">+ Ausencia</button></td>
         </tr>
       `).join('');
     }
@@ -748,12 +1203,12 @@
       const rows = await fetch('/api/guardians').then(r => r.json());
       document.getElementById('guardians-table').innerHTML = rows.map(g => `
         <tr>
-          <td class="px-3 py-2 font-mono text-slate-400">${g.code}</td>
-          <td class="px-3 py-2 text-white font-medium">${g.full_name}</td>
-          <td class="px-3 py-2 text-slate-300">${g.email} · ${g.phone}</td>
-          <td class="px-3 py-2">${g.students_count}</td>
-          <td class="px-3 py-2 font-bold text-white">$${Number(g.total_balance).toFixed(2)}</td>
-          <td class="px-3 py-2 text-emerald-400 font-semibold">${g.points} pts · Racha ${g.consecutive_on_time}</td>
+          <td class="px-3 py-2.5 font-mono text-sky-300/75">${g.code}</td>
+          <td class="px-3 py-2.5 text-white font-semibold">${g.full_name}</td>
+          <td class="px-3 py-2.5 text-sky-100/85">${g.email} · ${g.phone}</td>
+          <td class="px-3 py-2.5">${g.students_count}</td>
+          <td class="px-3 py-2.5 font-bold text-white">$${Number(g.total_balance).toFixed(2)}</td>
+          <td class="px-3 py-2.5 text-cyan-300 font-semibold">${g.points} pts · Racha ${g.consecutive_on_time}</td>
         </tr>
       `).join('');
     }
@@ -782,14 +1237,14 @@
       });
       document.getElementById('invoices-table').innerHTML = rows.slice(0, 120).map(i => `
         <tr>
-          <td class="px-3 py-2 font-mono text-slate-400">${i.code}</td>
-          <td class="px-3 py-2 text-white font-medium">${i.student_name}</td>
-          <td class="px-3 py-2 text-slate-300">${i.concept}</td>
-          <td class="px-3 py-2 text-slate-300">${i.due_date}</td>
-          <td class="px-3 py-2">$${Number(i.amount).toFixed(2)}</td>
-          <td class="px-3 py-2 text-emerald-400">$${Number(i.paid_amount).toFixed(2)}</td>
-          <td class="px-3 py-2 font-bold text-white">$${Number(i.balance).toFixed(2)}</td>
-          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded font-bold badge-${i.status}">${i.status}</span></td>
+          <td class="px-3 py-2.5 font-mono text-sky-300/75">${i.code}</td>
+          <td class="px-3 py-2.5 text-white font-semibold">${i.student_name}</td>
+          <td class="px-3 py-2.5 text-sky-100/85">${i.concept}</td>
+          <td class="px-3 py-2.5 text-sky-200/80">${i.due_date}</td>
+          <td class="px-3 py-2.5">$${Number(i.amount).toFixed(2)}</td>
+          <td class="px-3 py-2.5 text-cyan-300">$${Number(i.paid_amount).toFixed(2)}</td>
+          <td class="px-3 py-2.5 font-bold text-white">$${Number(i.balance).toFixed(2)}</td>
+          <td class="px-3 py-2.5"><span class="px-2.5 py-0.5 rounded-full font-bold badge-${i.status}">${i.status}</span></td>
         </tr>
       `).join('');
     }
@@ -855,14 +1310,14 @@
       const rows = await fetch('/api/notifications').then(r => r.json());
       document.getElementById('notifications-table').innerHTML = rows.map(n => `
         <tr>
-          <td class="px-3 py-2 font-mono text-slate-400">#${n.id}</td>
-          <td class="px-3 py-2 text-white">${n.guardian_name}</td>
-          <td class="px-3 py-2 text-slate-300">${n.student_name}</td>
-          <td class="px-3 py-2 text-slate-300">${n.concept}</td>
-          <td class="px-3 py-2 font-bold text-white">$${Number(n.pending_amount).toFixed(2)}</td>
-          <td class="px-3 py-2 font-mono text-sky-300">${n.rule_code}</td>
-          <td class="px-3 py-2 text-slate-300">${n.channel}</td>
-          <td class="px-3 py-2 text-slate-300 max-w-xs">${n.message}</td>
+          <td class="px-3 py-2.5 font-mono text-sky-300/75">#${n.id}</td>
+          <td class="px-3 py-2.5 text-white font-medium">${n.guardian_name}</td>
+          <td class="px-3 py-2.5 text-sky-100/85">${n.student_name}</td>
+          <td class="px-3 py-2.5 text-sky-100/85">${n.concept}</td>
+          <td class="px-3 py-2.5 font-bold text-white">$${Number(n.pending_amount).toFixed(2)}</td>
+          <td class="px-3 py-2.5 font-mono text-cyan-300">${n.rule_code}</td>
+          <td class="px-3 py-2.5 text-sky-100/85">${n.channel}</td>
+          <td class="px-3 py-2.5 text-sky-100/85 max-w-xs">${n.message}</td>
         </tr>
       `).join('');
     }
@@ -871,12 +1326,12 @@
       const rows = await fetch('/api/events/pending').then(r => r.json());
       document.getElementById('events-table').innerHTML = rows.map(ev => `
         <tr>
-          <td class="px-3 py-2 font-mono text-slate-300">${ev.event_id}</td>
-          <td class="px-3 py-2 text-slate-300">${ev.workflow_target}</td>
-          <td class="px-3 py-2 text-slate-300">${ev.event_type}</td>
-          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded font-bold badge-${ev.status}">${ev.status}</span></td>
-          <td class="px-3 py-2">${ev.attempts}</td>
-          <td class="px-3 py-2 text-slate-400">${ev.last_error || 'OK'}</td>
+          <td class="px-3 py-2.5 font-mono text-sky-200">${ev.event_id}</td>
+          <td class="px-3 py-2.5 text-sky-100/85">${ev.workflow_target}</td>
+          <td class="px-3 py-2.5 text-sky-100/85">${ev.event_type}</td>
+          <td class="px-3 py-2.5"><span class="px-2.5 py-0.5 rounded-full font-bold badge-${ev.status}">${ev.status}</span></td>
+          <td class="px-3 py-2.5">${ev.attempts}</td>
+          <td class="px-3 py-2.5 text-sky-200/70">${ev.last_error || 'OK'}</td>
         </tr>
       `).join('');
     }
@@ -892,13 +1347,13 @@
       const rows = await fetch('/api/alerts').then(r => r.json());
       document.getElementById('alerts-table').innerHTML = rows.map(a => `
         <tr>
-          <td class="px-3 py-2 font-mono text-slate-400">${a.code}</td>
-          <td class="px-3 py-2 text-white font-medium">${a.student_name}</td>
-          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded font-bold badge-${a.risk_level}">${a.risk_level} (${a.risk_score})</span></td>
-          <td class="px-3 py-2 text-slate-300">${a.factors.join(' · ')}</td>
-          <td class="px-3 py-2 text-slate-200">${a.assigned_to}</td>
-          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded badge-PENDIENTE">${a.status}</span></td>
-          <td class="px-3 py-2">${a.status !== 'RESUELTA' ? `<button onclick="resolveAlert(${a.id})" class="px-2 py-1 rounded bg-emerald-500 text-slate-950 font-bold">Resolver</button>` : 'Resuelta'}</td>
+          <td class="px-3 py-2.5 font-mono text-sky-300/75">${a.code}</td>
+          <td class="px-3 py-2.5 text-white font-semibold">${a.student_name}</td>
+          <td class="px-3 py-2.5"><span class="px-2.5 py-0.5 rounded-full font-bold badge-${a.risk_level}">${a.risk_level} (${a.risk_score})</span></td>
+          <td class="px-3 py-2.5 text-sky-100/85">${a.factors.join(' · ')}</td>
+          <td class="px-3 py-2.5 text-sky-100">${a.assigned_to}</td>
+          <td class="px-3 py-2.5"><span class="px-2.5 py-0.5 rounded-full badge-PENDIENTE">${a.status}</span></td>
+          <td class="px-3 py-2.5">${a.status !== 'RESUELTA' ? `<button onclick="resolveAlert(${a.id})" class="btn-liquid-primary px-2.5 py-1 rounded-lg text-xs cursor-pointer">Resolver</button>` : 'Resuelta'}</td>
         </tr>
       `).join('');
     }
@@ -914,13 +1369,13 @@
       const rows = await fetch('/api/tasks').then(r => r.json());
       document.getElementById('tasks-table').innerHTML = rows.map(t => `
         <tr>
-          <td class="px-3 py-2 text-white font-medium">${t.code} · ${t.title}</td>
-          <td class="px-3 py-2 text-slate-300">${t.student_name}</td>
-          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded font-bold badge-${t.priority}">${t.priority}</span></td>
-          <td class="px-3 py-2 text-slate-300">${t.assigned_to}</td>
-          <td class="px-3 py-2 text-slate-300">${t.due_date}</td>
-          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded badge-${t.status}">${t.status}</span></td>
-          <td class="px-3 py-2">${t.status !== 'COMPLETADA' ? `<button onclick="completeTask(${t.id})" class="px-2 py-1 rounded bg-blue-700 text-white font-semibold">Completar</button>` : (t.outcome || 'Completada')}</td>
+          <td class="px-3 py-2.5 text-white font-semibold">${t.code} · ${t.title}</td>
+          <td class="px-3 py-2.5 text-sky-100/85">${t.student_name}</td>
+          <td class="px-3 py-2.5"><span class="px-2.5 py-0.5 rounded-full font-bold badge-${t.priority}">${t.priority}</span></td>
+          <td class="px-3 py-2.5 text-sky-100/85">${t.assigned_to}</td>
+          <td class="px-3 py-2.5 text-sky-200/80">${t.due_date}</td>
+          <td class="px-3 py-2.5"><span class="px-2.5 py-0.5 rounded-full badge-${t.status}">${t.status}</span></td>
+          <td class="px-3 py-2.5">${t.status !== 'COMPLETADA' ? `<button onclick="completeTask(${t.id})" class="btn-liquid-secondary px-2.5 py-1 rounded-lg font-semibold cursor-pointer">Completar</button>` : (t.outcome || 'Completada')}</td>
         </tr>
       `).join('');
     }
@@ -941,18 +1396,18 @@
     async function loadIncentives() {
       const data = await fetch('/api/incentives').then(r => r.json());
       document.getElementById('incentives-leaderboard').innerHTML = data.leaderboard.map((g, i) => `
-        <div class="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
-          <div><p class="font-bold text-white">#${i+1} ${g.full_name}</p><p class="text-slate-400">Racha: ${g.consecutive_on_time} · ${g.recognition_tier}</p></div>
-          <span class="px-2.5 py-1 rounded bg-emerald-950 text-emerald-300 font-bold">${g.points} pts</span>
+        <div class="glass-card-interactive p-3.5 rounded-xl flex items-center justify-between text-xs">
+          <div><p class="font-bold text-white">#${i+1} ${g.full_name}</p><p class="text-sky-200/75 mt-0.5">Racha: ${g.consecutive_on_time} · ${g.recognition_tier}</p></div>
+          <span class="px-3 py-1 rounded-full bg-cyan-400/20 border border-cyan-300/35 text-cyan-200 font-bold">${g.points} pts</span>
         </div>
       `).join('');
       document.getElementById('incentives-table').innerHTML = data.history.map(i => `
         <tr>
-          <td class="px-3 py-2 text-white">${i.guardian_name}</td>
-          <td class="px-3 py-2 text-emerald-400 font-bold">+${i.points_awarded}</td>
-          <td class="px-3 py-2 text-slate-300">${i.category}</td>
-          <td class="px-3 py-2 text-slate-300">${i.benefit_name}</td>
-          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded badge-${i.approval_status}">${i.approval_status}</span> ${i.approval_status === 'PENDIENTE_APROBACION' ? `<button onclick="approveIncentive(${i.id})" class="ml-1 px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-bold">Aprobar</button>` : ''}</td>
+          <td class="px-3 py-2.5 text-white font-medium">${i.guardian_name}</td>
+          <td class="px-3 py-2.5 text-cyan-300 font-bold">+${i.points_awarded}</td>
+          <td class="px-3 py-2.5 text-sky-100/85">${i.category}</td>
+          <td class="px-3 py-2.5 text-sky-100/85">${i.benefit_name}</td>
+          <td class="px-3 py-2.5"><span class="px-2.5 py-0.5 rounded-full badge-${i.approval_status}">${i.approval_status}</span> ${i.approval_status === 'PENDIENTE_APROBACION' ? `<button onclick="approveIncentive(${i.id})" class="ml-1 btn-liquid-primary px-2.5 py-0.5 rounded-lg text-xs cursor-pointer">Aprobar</button>` : ''}</td>
         </tr>
       `).join('');
     }
@@ -970,24 +1425,24 @@
         fetch('/api/interviews').then(r => r.json())
       ]);
       document.getElementById('liquidity-summary').innerHTML = `
-        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800"><span class="text-xs text-slate-400">Proyectado</span><div class="text-lg font-bold text-white">$${rep.projected_income}</div></div>
-        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800"><span class="text-xs text-slate-400">Cobrado</span><div class="text-lg font-bold text-emerald-400">$${rep.collected_income}</div></div>
-        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800"><span class="text-xs text-slate-400">Vencido</span><div class="text-lg font-bold text-rose-400">$${rep.overdue_portfolio}</div></div>
-        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800"><span class="text-xs text-slate-400">Recuperación</span><div class="text-lg font-bold text-sky-400">${rep.recovery_rate}%</div></div>
+        <div class="glass-card-interactive p-4 rounded-xl"><span class="text-xs text-sky-200/75">Proyectado</span><div class="font-display text-lg font-extrabold text-white mt-1">$${rep.projected_income}</div></div>
+        <div class="glass-card-interactive p-4 rounded-xl"><span class="text-xs text-sky-200/75">Cobrado</span><div class="font-display text-lg font-extrabold text-cyan-300 mt-1">$${rep.collected_income}</div></div>
+        <div class="glass-card-interactive p-4 rounded-xl"><span class="text-xs text-sky-200/75">Vencido</span><div class="font-display text-lg font-extrabold text-rose-300 mt-1">$${rep.overdue_portfolio}</div></div>
+        <div class="glass-card-interactive p-4 rounded-xl"><span class="text-xs text-sky-200/75">Recuperación</span><div class="font-display text-lg font-extrabold text-sky-300 mt-1">${rep.recovery_rate}%</div></div>
       `;
       document.getElementById('audit-table').innerHTML = audit.map(l => `
         <tr>
-          <td class="px-3 py-2 font-mono text-slate-400">${l.created_at}</td>
-          <td class="px-3 py-2 text-white">${l.actor}</td>
-          <td class="px-3 py-2 text-sky-300">${l.action}</td>
-          <td class="px-3 py-2 text-slate-300">${l.entity}</td>
-          <td class="px-3 py-2 text-slate-400">${l.details}</td>
+          <td class="px-3 py-2.5 font-mono text-sky-300/75">${l.created_at}</td>
+          <td class="px-3 py-2.5 text-white font-medium">${l.actor}</td>
+          <td class="px-3 py-2.5 text-cyan-300">${l.action}</td>
+          <td class="px-3 py-2.5 text-sky-100/85">${l.entity}</td>
+          <td class="px-3 py-2.5 text-sky-200/70">${l.details}</td>
         </tr>
       `).join('');
       document.getElementById('interviews-list').innerHTML = interviews.map(iv => `
-        <div class="p-3 rounded-lg bg-slate-950 border border-slate-800">
+        <div class="glass-card-interactive p-3.5 rounded-xl">
           <div class="font-bold text-white">${iv.institution} — ${iv.role_title} (${iv.interview_date}) [${iv.evidence_type}]</div>
-          <div class="text-slate-300 mt-1">Problema: ${iv.identified_problem} · Método: ${iv.current_method} · Tiempo: ${iv.time_spent} · Necesidad: ${iv.priority_need}</div>
+          <div class="text-sky-100/85 mt-1">Problema: ${iv.identified_problem} · Método: ${iv.current_method} · Tiempo: ${iv.time_spent} · Necesidad: ${iv.priority_need}</div>
         </div>
       `).join('');
     }
@@ -1022,11 +1477,11 @@
     async function loadRules() {
       const rules = await fetch('/api/rules').then(r => r.json());
       document.getElementById('rules-form').innerHTML = rules.map(r => `
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-2 items-center border-b border-slate-800 pb-2">
-          <label class="text-xs text-slate-300 md:col-span-2">${r.description} <span class="font-mono text-slate-500">(${r.key})</span></label>
-          <input name="${r.key}" value="${r.value}" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white" />
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2 items-center border-b border-sky-200/15 pb-3">
+          <label class="text-xs text-sky-100/90 md:col-span-2">${r.description} <span class="font-mono text-sky-300/65">(${r.key})</span></label>
+          <input name="${r.key}" value="${r.value}" class="glass-input rounded-xl px-3 py-2 text-sm" />
         </div>
-      `).join('') + `<button type="submit" class="px-4 py-2 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold">Guardar Reglas</button>`;
+      `).join('') + `<button type="submit" class="btn-liquid-primary px-5 py-2.5 rounded-xl text-xs cursor-pointer">Guardar Reglas</button>`;
     }
 
     async function saveRules(e) {
@@ -1686,17 +2141,20 @@
     };
 
     async function detectRuntimeMode() {
+      const badge = document.getElementById('runtime-badge');
       try {
         const res = await nativeFetch("/api/health", { cache: "no-store" });
         if (res.ok) {
           const ct = res.headers.get("content-type") || "";
           if (ct.includes("application/json")) {
             BACKEND_ONLINE = true;
+            if (badge) badge.textContent = "LOCAL + SUPABASE";
             return;
           }
         }
       } catch (_) {}
       BACKEND_ONLINE = false;
+      if (badge) badge.textContent = "NETLIFY + SUPABASE";
     }
 
     calcSimulator();

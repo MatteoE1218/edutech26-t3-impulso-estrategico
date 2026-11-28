@@ -1,59 +1,77 @@
-# EDUFLUJO 360 — Sistema Inteligente de Liquidez, Cobranza Preventiva y Retención Estudiantil
+# EDUFLUJO 360 — Liquidez, Cobranza Preventiva y Retención Estudiantil
 
-> **«Cada pensión cuenta. Cada alerta importa. Cada estudiante permanece».**
+**Hackathon EdTech Eight Academy by n8n · Track T3** · **Equipo Impulso Estratégico** (Matteo, Miguel, Carlos, Alysson).  
+> *«Cada pensión cuenta. Cada alerta importa. Cada estudiante permanece».*
 
-**Hackathon EdTech 2026 — T3: Soluciones comerciales y administrativas para instituciones educativas**  
-Repositorio: `edutech26-t3-impulso-estrategico`
+---
 
-## Descripción y Propuesta de Valor
-**EDUFLUJO 360** es una plataforma ejecutable (EdTech / FinTech / Automatización administrativa) que conecta la gestión de pensiones, la cobranza preventiva escalonada, la detección temprana de riesgo estudiantil y el sistema de incentivos por puntualidad. No se limita a registrar pagos: detecta situaciones, identifica prioridades, activa automatizaciones en **n8n Community Edition** y asigna responsables con supervisión humana.
+## 1. Problema
 
-## Problema Que Resuelve y Usuario Objetivo
-- **Usuario principal:** Responsable administrativo-financiero de una institución educativa privada pequeña o mediana (apoyado por dirección y acompañamiento estudiantil).
-- **Problema específico:** Control manual de pensiones y atrasos mediante herramientas dispersas, baja visibilidad de la liquidez real vs. proyectada, tareas repetitivas de recordatorio/seguimiento y falta de cruce temprano entre atrasos financieros y ausencias estudiantiles.
+Las instituciones educativas privadas en Ecuador enfrentan una gestión de cobranza y conciliación de pensiones altamente reactiva, fragmentada y manual:
 
-## Funcionalidades Principales
-1. **Dashboard Financiero Ejecutivo:** 10 indicadores calculados dinámicamente desde SQLite, filtros por mes, curso, estudiante, representante y estado de pago, gráficos y **Centro de Decisiones EduFlujo**.
-2. **Gestión de Pensiones:** Registro de estudiantes, representantes y mensualidades; pagos totales o parciales; estados `PAGADO`, `PENDIENTE`, `VENCIDO` y `PARCIAL`; fórmulas automáticas y prevención de pagos duplicados.
-3. **Cobranza Inteligente:** Reglas configurables (3 días antes, día del vencimiento, +3 días, +7 días con tarea prioritaria y +15 días con escalamiento administrativo), trazabilidad y deduplicación.
-4. **Detector Inteligente de Riesgo (0–100):** Cruza atrasos, ausencias, falta de respuesta y falta de actividad (50 / 30 / 10 / 10 pts) clasificando en `VERDE` (0–29), `AMARILLO` (30–59) y `ROJO` (60–100), generando alerta, tarea, responsable, fecha límite y registro de resultado.
-5. **Incentivos y Reportes:** Puntos por pago puntual (+50 pts), reconocimiento a los 3 pagos consecutivos y beneficio institucional configurable a los 6 pagos consecutivos (sujeto a aprobación institucional), reporte de liquidez, bitácora de auditoría y simulador editable de ahorro administrativo.
-6. **Modo Demo Hackathon:** Botón visible **MODO DEMO HACKATHON** con **Escenario A** (Familia Pérez), **Escenario B** (Familia Gómez), **Escenario C** (Familia Torres) y botón de **Reinicio**.
+* **Fricción operativa y carga manual:** El seguimiento de vencimientos, conciliación de pagos (totales, parciales o por transferencia) y cruce de información consumen decenas de horas administrativas y generan errores o duplicados.
+* **Morosidad tardía y pérdida de liquidez:** Al actuar únicamente cuando las mensualidades ya están vencidas, se retrasa el flujo de caja institucional y se pierden oportunidades de prevención temprana.
+* **Riesgo de deserción sin detección integral:** Los atrasos recurrentes en pensiones suelen coincidir con señales académicas o de asistencia (como inasistencias), pero los equipos de colecturía, administración y acompañamiento estudiantil (DECE) rara vez cuentan con un tablero unificado que priorice casos críticos con trazabilidad y criterio humano.
 
-## Arquitectura y Tecnologías
-- **Frontend:** Interfaz web responsive (`frontend/index.html`) con 10 vistas del menú, gráficos (Chart.js) y Centro de Decisiones.
-- **Backend:** API REST en Python (`backend/app.py`) con persistencia en SQLite (`database/eduflujo360.db`) y registro de eventos/recuperación para n8n (`n8n_events`).
-- **Automatización:** 5 workflows en `/n8n/*.json` para **n8n Community Edition** + bandeja interna obligatoria y Telegram Bot opcional.
+---
 
-## Requisitos de Instalación y Ejecución
-- **Requisitos:** Python 3.10+ y navegador web. Opcional: **n8n Community Edition** y Bot gratuito de Telegram.
-- **Instalación paso a paso:**
-  1. Copiar `.env.example` a `.env` si se desea personalizar variables.
-  2. Inicializar base de datos simulada:
-     ```bash
-     python scripts/seed_db.py
-     ```
-  3. Ejecutar servidor:
-     ```bash
-     python backend/app.py
-     ```
-  4. Abrir `http://localhost:5000`.
+## 2. Usuario
 
-## Configuración de n8n e Importación de Workflows
-1. Iniciar n8n Community Edition (`npx n8n`).
-2. Importar desde `/n8n/`: `01_cobranza_preventiva.json`, `02_detector_riesgo.json`, `03_incentivos.json`, `04_reporte_liquidez.json` y `05_seguimiento.json`.
-3. Configurar variables de entorno (`N8N_BASE_URL`, `N8N_WEBHOOK_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`) y credenciales opcionales de Telegram.
+**EDUFLUJO 360** está diseñado para los actores operativos y directivos del ecosistema educativo:
 
-## Variables de Entorno
-Ver `.env.example` (`APP_ENV`, `APP_PORT`, `DATABASE_URL`, `N8N_BASE_URL`, `N8N_WEBHOOK_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `DEMO_MODE`).
+* **Colecturía y Administración Financiera:** Necesitan visibilidad en tiempo real de ingresos proyectados vs. cobrados, cartera pendiente y vencida, porcentaje de recuperación, registro ágil de pagos y reglas configurables de recordatorios y escalamiento.
+* **Dirección y Toma de Decisiones:** Requieren un Centro de Decisiones con métricas ejecutivas, simulador de ahorro administrativo y reportes de liquidez para priorizar acciones y aprobar beneficios institucionales.
+* **DECE y Seguimiento Académico/Administrativo:** Necesitan detectar tempranamente estudiantes en riesgo (`VERDE`, `AMARILLO`, `ROJO`), revisar factores explicables (cartera vencida, inasistencias, baja respuesta) y gestionar tareas de seguimiento con resolución supervisada.
+* **Representantes Legales / Familias:** Reciben recordatorios preventivos respetuosos, confirmaciones claras de saldo y reconocimiento por cumplimiento puntual continuo.
 
-## Pruebas, Limitaciones y Licencia
-- **Pruebas:** Ejecutar `python tests/test_eduflujo.py` para validar las 16 pruebas funcionales/automatizadas.
-- **Limitaciones conocidas:** Los datos cargados son 100% simulados (`DEMO`); no incluye contabilidad tributaria, nómina docente, matrícula académica integral, pasarelas bancarias ni ERP completo; el envío externo a Telegram requiere token/chat ID configurados.
-- **Licencia:** MIT (`LICENSE`).
+---
 
-## Integrantes y Contribuciones
-- **Matteo:** Construcción del MVP, backend/frontend, orquestación y consolidación del repositorio.
-- **Miguel:** Factibilidad técnica, arquitectura de datos e integraciones/workflows n8n.
-- **Carlos:** Estudio de mercado, viabilidad económica, modelo de impacto/ROI e incentivos.
-- **Alysson:** Estudio de usuario, diseño UX/UI y visualización de indicadores.
+## 3. Evidencia
+
+El diseño y validación del MVP se respaldan en investigación de campo, datos de referencia y pruebas técnicas:
+
+* **Investigación y contexto del Track T3:** Levantamiento de problemáticas y flujos de cobranza en instituciones educativas de Ecuador, análisis de conciliación y definición de roles del equipo (**Matteo**: MVP, orquestación y consolidación; **Miguel**: arquitectura de datos e integraciones n8n; **Carlos**: viabilidad económica, ROI e incentivos; **Alysson**: investigación UX, interfaz y visualización de impacto).
+* **Dataset de referencia de la hackathon (`dataset-ficticio-colegio`):** Datos 100 % ficticios y anonimizados (`estudiantes.csv`, `asistencia.csv`, `notas.csv`, `pensiones.csv`, `horarios.csv`, `docentes.csv`) utilizados para validar cálculos de cartera, asistencia y riesgo sin exponer datos reales.
+* **Pruebas y telemetría del sistema:** Suite de pruebas automatizadas (`tests/test_eduflujo.py`) que verifica creación de entidades, registro de pagos parciales/totales, cálculo de saldos, evaluación de riesgo, prevención de duplicados, recuperación de eventos y reinicio del modo demo (`DEMO / SIMULADOS`).
+
+---
+
+## 4. Arquitectura
+
+La plataforma combina un backend en Python, persistencia dual (Supabase PostgreSQL en la nube y SQLite en local), automatización de flujos con **n8n** y un frontend web interactivo (con soporte para despliegue en **Netlify**):
+
+```text
++-----------------------------------------------------------------------+
+|                       FRONTEND WEB (HTML / JS)                      |
+|  Dashboard · Estudiantes · Representantes · Pensiones · Cobranza      |
+|  Alertas · Seguimiento · Incentivos · Reportes · Configuración        |
++-------------------+-----------------------------------+---------------+
+                    |                                   |
+     (Entorno local / servidor)             (Despliegue estático Netlify)
+                    v                                   v
++-----------------------------------+   +-------------------------------+
+|       BACKEND PYTHON (app.py)     |   |   SUPABASE REST API /         |
+|  API REST · Reglas · Riesgo 0-100 |   |   RESPALDO LOCAL NAVEGADOR    |
+|  Deduplicación · Auditoría        |   +---------------+---------------+
++---------+----------------+--------+                   |
+          |                |                            |
+          v                v                            |
++-------------------+  +-------------------+            |
+| BASE DE DATOS     |  | WORKFLOWS n8n     |            |
+| - Supabase (PG)   |  | - Cobranza (WF01) |            |
+| - SQLite (local)  |  | - Riesgo (WF02)   |            |
++-------------------+  | - Incentivos(WF03)|<-----------+
+                       | - Liquidez (WF04) |
+                       | - Seguim. (WF05)  |
+                       +-------------------+
+```
+
+### Estructura del Repositorio
+
+* `backend/`: Servidor API (`app.py`) y conexión de base de datos (`db.py`) con soporte a `DATABASE_URL` (PostgreSQL/Supabase) y respaldo a SQLite.
+* `database/`: Esquemas SQL (`schema.sql`, `supabase_schema.sql`) y base SQLite local (`eduflujo360.db`).
+* `frontend/`: Interfaz web (`index.html`) con gráficos, filtros, simulador de ahorro y modo demo.
+* `n8n/`: Definiciones JSON de los flujos automatizados de cobranza, alertas de riesgo, incentivos, reporte de liquidez y seguimiento.
+* `scripts/`: Scripts de carga y generación de datos de prueba (`seed_db.py`, `load_dataset_csv.py`).
+* `tests/`: Pruebas end-to-end del sistema (`test_eduflujo.py`).
+* `docs/`: Documentación ampliada del problema, solución, arquitectura, investigación de campo, impacto, modelo de negocio y guía de demo.
