@@ -1,0 +1,96 @@
+{
+  "id": "eduflujo-wf04",
+  "name": "EDUFLUJO 360 - 04 Reporte de Liquidez",
+  "nodes": [
+    {
+      "id": "1",
+      "name": "Schedule Trigger Liquidez",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 7
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2",
+      "name": "Consultar Cartera y Generar Proyección",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        420,
+        300
+      ],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5000/api/reports/liquidity"
+      }
+    },
+    {
+      "id": "3",
+      "name": "Notificar Dirección",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        680,
+        300
+      ],
+      "continueOnFail": true,
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR_TELEGRAM_CREDENTIAL",
+          "name": "Telegram Bot EDUFLUJO 360"
+        }
+      },
+      "parameters": {
+        "chatId": "={{$env.TELEGRAM_CHAT_ID}}",
+        "text": "=Liquidez EDUFLUJO 360: Cobrado ${{$json.collected_income}} / Proyectado ${{$json.projected_income}} | Vencido ${{$json.overdue_portfolio}} | Recuperación {{$json.recovery_rate}}%."
+      }
+    }
+  ],
+  "connections": {
+    "Schedule Trigger Liquidez": {
+      "main": [
+        [
+          {
+            "node": "Consultar Cartera y Generar Proyección",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar Cartera y Generar Proyección": {
+      "main": [
+        [
+          {
+            "node": "Notificar Dirección",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "tags": [
+    "EDUFLUJO360",
+    "EdTech2026",
+    "TrackT3"
+  ]
+}

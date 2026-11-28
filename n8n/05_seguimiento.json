@@ -1,0 +1,129 @@
+{
+  "id": "eduflujo-wf05",
+  "name": "EDUFLUJO 360 - 05 Seguimiento Administrativo",
+  "nodes": [
+    {
+      "id": "1",
+      "name": "Schedule Trigger Seguimiento",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 12
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2",
+      "name": "Consultar y Priorizar Tareas Abiertas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        420,
+        300
+      ],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5000/api/tasks/overdue-followups"
+      }
+    },
+    {
+      "id": "3",
+      "name": "IF Tareas Abiertas",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{$json.open_tasks_count}}",
+              "operation": "larger",
+              "value2": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4",
+      "name": "Notificar Responsables",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        900,
+        300
+      ],
+      "continueOnFail": true,
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR_TELEGRAM_CREDENTIAL",
+          "name": "Telegram Bot EDUFLUJO 360"
+        }
+      },
+      "parameters": {
+        "chatId": "={{$env.TELEGRAM_CHAT_ID}}",
+        "text": "=Seguimiento EDUFLUJO 360: {{$json.open_tasks_count}} tareas abiertas priorizadas."
+      }
+    }
+  ],
+  "connections": {
+    "Schedule Trigger Seguimiento": {
+      "main": [
+        [
+          {
+            "node": "Consultar y Priorizar Tareas Abiertas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar y Priorizar Tareas Abiertas": {
+      "main": [
+        [
+          {
+            "node": "IF Tareas Abiertas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Tareas Abiertas": {
+      "main": [
+        [
+          {
+            "node": "Notificar Responsables",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "tags": [
+    "EDUFLUJO360",
+    "EdTech2026",
+    "TrackT3"
+  ]
+}

@@ -1,5 +1,5 @@
 -- ESQUEMA DE BASE DE DATOS EDUFLUJO 360 (SQLite)
--- Datos DEMO / SIMULADOS - Hackathon EdTech 2026
+-- Datos DEMO / SIMULADOS - Hackathon EdTech 2026 (Track T3)
 
 PRAGMA foreign_keys = ON;
 
@@ -157,6 +157,36 @@ CREATE TABLE IF NOT EXISTS incentives (
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (guardian_id) REFERENCES guardians(id),
     FOREIGN KEY (student_id) REFERENCES students(id)
+);
+
+CREATE TABLE IF NOT EXISTS n8n_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_id TEXT UNIQUE NOT NULL,
+    workflow_target TEXT NOT NULL,
+    event_type TEXT NOT NULL,
+    payload_json TEXT NOT NULL,
+    status TEXT DEFAULT 'PENDING' CHECK(status IN ('PENDING','DISPATCHED','FAILED','RECOVERED')),
+    attempts INTEGER DEFAULT 0,
+    last_error TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS field_interviews (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    institution TEXT NOT NULL,
+    role_title TEXT NOT NULL,
+    interview_date TEXT NOT NULL,
+    evidence_type TEXT DEFAULT 'HIPOTESIS_PENDIENTE_VALIDACION',
+    identified_problem TEXT NOT NULL,
+    current_method TEXT NOT NULL,
+    time_spent TEXT NOT NULL,
+    delay_frequency TEXT NOT NULL,
+    main_difficulties TEXT NOT NULL,
+    priority_need TEXT NOT NULL,
+    observations TEXT,
+    anonymized_consent INTEGER DEFAULT 1,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS system_rules (

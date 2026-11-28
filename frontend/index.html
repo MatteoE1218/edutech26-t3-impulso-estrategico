@@ -3,133 +3,107 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EDUFLUJO 360 — Gestión Financiera Preventiva y Acompañamiento Estudiantil</title>
+  <title>EDUFLUJO 360 — Liquidez, Cobranza Preventiva y Retención Estudiantil</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #f1f5f9; color: #0f172a; }
-    .sidebar-link.active { background-color: #1e3a8a; color: #ffffff; border-left: 4px solid #10b981; }
-    .badge-PAGADO, .badge-VERDE, .badge-COMPLETADA, .badge-OTORGADO, .badge-APROBADO { background:#dcfce7; color:#166534; }
-    .badge-PENDIENTE, .badge-AMARILLO, .badge-EN_PROGRESO, .badge-PENDIENTE_APROBACION { background:#fef3c7; color:#92400e; }
-    .badge-VENCIDO, .badge-ROJO, .badge-CRITICA, .badge-VENCIDA { background:#fee2e2; color:#991b1b; }
-    .badge-PARCIAL, .badge-ALTA, .badge-MEDIA { background:#e0f2fe; color:#075985; }
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #0b1120; color: #f1f5f9; }
+    .nav-btn.active { background-color: #1e3a8a; color: #ffffff; border-left: 4px solid #10b981; }
+    .badge-PAGADO, .badge-VERDE, .badge-COMPLETADA, .badge-OTORGADO, .badge-APROBADO, .badge-DISPATCHED, .badge-RECOVERED { background:#064e3b; color:#6ee7b7; }
+    .badge-PENDIENTE, .badge-AMARILLO, .badge-EN_PROGRESO, .badge-PENDIENTE_APROBACION, .badge-PENDING { background:#78350f; color:#fcd34d; }
+    .badge-VENCIDO, .badge-ROJO, .badge-CRITICA, .badge-VENCIDA, .badge-FAILED { background:#7f1d1d; color:#fca5a5; }
+    .badge-PARCIAL, .badge-ALTA, .badge-MEDIA { background:#0c4a6e; color:#7dd3fc; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col md:flex-row">
+<body class="min-h-screen flex flex-col md:flex-row bg-slate-950 text-slate-100">
 
   <!-- SIDEBAR -->
-  <aside class="w-full md:w-64 bg-slate-900 text-slate-200 flex-shrink-0 flex flex-col justify-between">
+  <aside class="w-full md:w-64 bg-slate-900 border-r border-slate-800 flex-shrink-0 flex flex-col justify-between">
     <div>
       <div class="p-5 border-b border-slate-800">
-        <div class="flex items-center gap-2">
-          <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-950 text-lg">E3</div>
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-extrabold text-slate-950 text-base">E3</div>
           <div>
-            <h1 class="font-bold text-white text-lg tracking-tight">EDUFLUJO 360</h1>
-            <p class="text-xs text-emerald-400">De Reactiva a Preventiva</p>
+            <h1 class="font-bold text-white text-base tracking-tight">EDUFLUJO 360</h1>
+            <p class="text-[11px] text-emerald-400">De Reactiva a Preventiva</p>
           </div>
         </div>
-        <p class="mt-3 text-[11px] text-slate-400 italic">«Cada pensión cuenta. Cada alerta importa. Cada estudiante permanece».</p>
+        <p class="mt-2.5 text-[11px] text-slate-400 italic">«Cada pensión cuenta. Cada alerta importa. Cada estudiante permanece».</p>
       </div>
 
-      <nav class="p-3 space-y-1 text-sm" id="nav-menu">
-        <button data-tab="dashboard" class="sidebar-link active w-full text-left px-3 py-2.5 rounded-r-lg flex items-center justify-between hover:bg-slate-800 transition">
-          <span>1. Dashboard Ejecutivo</span>
-        </button>
-        <button data-tab="estudiantes" class="sidebar-link w-full text-left px-3 py-2.5 rounded-r-lg flex items-center justify-between hover:bg-slate-800 transition">
-          <span>2. Estudiantes</span>
-        </button>
-        <button data-tab="representantes" class="sidebar-link w-full text-left px-3 py-2.5 rounded-r-lg flex items-center justify-between hover:bg-slate-800 transition">
-          <span>3. Representantes</span>
-        </button>
-        <button data-tab="pensiones" class="sidebar-link w-full text-left px-3 py-2.5 rounded-r-lg flex items-center justify-between hover:bg-slate-800 transition">
-          <span>4. Pensiones y Pagos</span>
-        </button>
-        <button data-tab="cobranza" class="sidebar-link w-full text-left px-3 py-2.5 rounded-r-lg flex items-center justify-between hover:bg-slate-800 transition">
-          <span>5. Cobranza Preventiva</span>
-        </button>
-        <button data-tab="alertas" class="sidebar-link w-full text-left px-3 py-2.5 rounded-r-lg flex items-center justify-between hover:bg-slate-800 transition">
-          <span>6. Alertas y Riesgo</span>
-        </button>
-        <button data-tab="seguimiento" class="sidebar-link w-full text-left px-3 py-2.5 rounded-r-lg flex items-center justify-between hover:bg-slate-800 transition">
-          <span>7. Seguimiento (Tareas)</span>
-        </button>
-        <button data-tab="incentivos" class="sidebar-link w-full text-left px-3 py-2.5 rounded-r-lg flex items-center justify-between hover:bg-slate-800 transition">
-          <span>8. Incentivos</span>
-        </button>
-        <button data-tab="reportes" class="sidebar-link w-full text-left px-3 py-2.5 rounded-r-lg flex items-center justify-between hover:bg-slate-800 transition">
-          <span>9. Reportes Dirección</span>
-        </button>
-        <button data-tab="configuracion" class="sidebar-link w-full text-left px-3 py-2.5 rounded-r-lg flex items-center justify-between hover:bg-slate-800 transition">
-          <span>10. Configuración</span>
-        </button>
+      <nav class="p-2.5 space-y-1 text-sm" id="nav-menu">
+        <button data-tab="dashboard" class="nav-btn active w-full text-left px-3 py-2 rounded-r-lg hover:bg-slate-800">1. Dashboard</button>
+        <button data-tab="estudiantes" class="nav-btn w-full text-left px-3 py-2 rounded-r-lg hover:bg-slate-800">2. Estudiantes</button>
+        <button data-tab="representantes" class="nav-btn w-full text-left px-3 py-2 rounded-r-lg hover:bg-slate-800">3. Representantes</button>
+        <button data-tab="pensiones" class="nav-btn w-full text-left px-3 py-2 rounded-r-lg hover:bg-slate-800">4. Pensiones</button>
+        <button data-tab="cobranza" class="nav-btn w-full text-left px-3 py-2 rounded-r-lg hover:bg-slate-800">5. Cobranza</button>
+        <button data-tab="alertas" class="nav-btn w-full text-left px-3 py-2 rounded-r-lg hover:bg-slate-800">6. Alertas</button>
+        <button data-tab="seguimiento" class="nav-btn w-full text-left px-3 py-2 rounded-r-lg hover:bg-slate-800">7. Seguimiento</button>
+        <button data-tab="incentivos" class="nav-btn w-full text-left px-3 py-2 rounded-r-lg hover:bg-slate-800">8. Incentivos</button>
+        <button data-tab="reportes" class="nav-btn w-full text-left px-3 py-2 rounded-r-lg hover:bg-slate-800">9. Reportes</button>
+        <button data-tab="configuracion" class="nav-btn w-full text-left px-3 py-2 rounded-r-lg hover:bg-slate-800">10. Configuración</button>
       </nav>
     </div>
 
     <div class="p-4 border-t border-slate-800 text-xs text-slate-400">
       <div class="flex items-center justify-between">
-        <span>Entorno:</span>
-        <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">DEMO / SIMULADO</span>
+        <span>Datos:</span>
+        <span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 font-semibold">DEMO / SIMULADOS</span>
       </div>
-      <p class="mt-2">Equipo Impulso Estratégico · Track T3</p>
+      <p class="mt-2 text-[11px]">Hackathon EdTech 2026 · Track T3</p>
     </div>
   </aside>
 
-  <!-- MAIN CONTENT -->
+  <!-- MAIN -->
   <main class="flex-1 flex flex-col min-w-0">
-    <!-- TOPBAR CON BOTÓN MODO DEMO HACKATHON -->
-    <header class="bg-white border-b border-slate-200 px-6 py-4 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-20">
+    <header class="bg-slate-900/95 border-b border-slate-800 px-6 py-4 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
       <div>
-        <h2 id="page-title" class="text-xl font-bold text-slate-900">Panel Financiero Ejecutivo & Centro de Decisiones</h2>
-        <p class="text-xs text-slate-500">Conectando liquidez institucional, cobranza empática y prevención de desvinculación estudiantil</p>
+        <h2 id="page-title" class="text-lg font-bold text-white">EDUFLUJO 360 — Panel Financiero y Centro de Decisiones</h2>
+        <p class="text-xs text-slate-400">Liquidez institucional · Cobranza preventiva · Detección de riesgo · Retención estudiantil</p>
       </div>
-      <div class="flex items-center gap-3">
-        <button onclick="openDemoModal()" class="px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm flex items-center gap-2 transition">
-          <span>⚡ MODO DEMO HACKATHON</span>
-        </button>
-      </div>
+      <button id="btn-demo-mode" onclick="openDemoModal()" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">
+        MODO DEMO HACKATHON
+      </button>
     </header>
 
-    <!-- TOAST DE FEEDBACK -->
-    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 max-w-md bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 text-sm"></div>
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 max-w-md bg-slate-900 text-emerald-300 px-4 py-3 rounded-xl shadow-lg border border-emerald-700 text-xs font-medium"></div>
 
-    <!-- CONTENEDOR DE VISTAS -->
     <div class="p-6 space-y-6 flex-1">
 
-      <!-- VISTA 1: DASHBOARD -->
+      <!-- 1. DASHBOARD -->
       <section id="tab-dashboard" class="tab-view space-y-6">
-        <!-- FILTROS -->
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+        <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-500 mb-1">Mes</label>
-            <select id="f-month" onchange="loadDashboard()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm">
-              <option value="">Todos los meses</option>
-              <option value="2026-09">Septiembre 2026</option>
-              <option value="2026-10">Octubre 2026</option>
-              <option value="2026-11">Noviembre 2026</option>
-              <option value="2026-12">Diciembre 2026</option>
+            <label class="block text-xs text-slate-400 mb-1">Mes</label>
+            <select id="f-month" onchange="loadDashboard()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white">
+              <option value="">Todos</option>
+              <option value="2026-09">2026-09</option>
+              <option value="2026-10">2026-10</option>
+              <option value="2026-11">2026-11</option>
+              <option value="2026-12">2026-12</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-500 mb-1">Curso</label>
-            <select id="f-course" onchange="loadDashboard()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm">
-              <option value="">Todos los cursos</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-500 mb-1">Estudiante</label>
-            <select id="f-student" onchange="loadDashboard()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm">
+            <label class="block text-xs text-slate-400 mb-1">Curso</label>
+            <select id="f-course" onchange="loadDashboard()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white">
               <option value="">Todos</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-500 mb-1">Representante</label>
-            <select id="f-guardian" onchange="loadDashboard()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm">
+            <label class="block text-xs text-slate-400 mb-1">Estudiante</label>
+            <select id="f-student" onchange="loadDashboard()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white">
               <option value="">Todos</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-500 mb-1">Estado de Pago</label>
-            <select id="f-status" onchange="loadDashboard()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm">
+            <label class="block text-xs text-slate-400 mb-1">Representante</label>
+            <select id="f-guardian" onchange="loadDashboard()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white">
+              <option value="">Todos</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Estado de pago</label>
+            <select id="f-status" onchange="loadDashboard()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white">
               <option value="">Todos</option>
               <option value="PAGADO">PAGADO</option>
               <option value="PENDIENTE">PENDIENTE</option>
@@ -138,179 +112,203 @@
             </select>
           </div>
           <div class="flex items-end">
-            <button onclick="resetFilters()" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-medium">Limpiar filtros</button>
+            <button onclick="resetFilters()" class="w-full px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm">Limpiar</button>
           </div>
         </div>
 
-        <!-- 10 KPI CARDS -->
         <div class="grid grid-cols-2 md:grid-cols-5 gap-4" id="kpi-grid"></div>
 
-        <!-- GRÁFICOS -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div class="lg:col-span-2 bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-            <h3 class="font-bold text-slate-800 text-sm mb-3">Ingresos Proyectados vs. Efectivamente Cobrados</h3>
-            <canvas id="incomeChart" height="120"></canvas>
+          <div class="lg:col-span-2 bg-slate-900 p-5 rounded-xl border border-slate-800">
+            <h3 class="font-bold text-white text-sm mb-3">Ingresos Proyectados vs. Ingresos Cobrados</h3>
+            <canvas id="incomeChart" height="115"></canvas>
           </div>
-          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-            <h3 class="font-bold text-slate-800 text-sm mb-3">Distribución de Riesgo Estudiantil</h3>
+          <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
+            <h3 class="font-bold text-white text-sm mb-3">Clasificación de Riesgo (0–100)</h3>
             <canvas id="riskChart" height="190"></canvas>
           </div>
         </div>
 
         <!-- CENTRO DE DECISIONES EDUFLUJO -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="bg-slate-900 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden">
+          <div class="px-5 py-4 bg-blue-950/70 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span class="text-xs uppercase tracking-wider text-emerald-400 font-bold">Diferenciador Innovador</span>
-              <h3 class="text-lg font-bold">CENTRO DE DECISIONES EDUFLUJO — De Reactiva a Preventiva</h3>
+              <span class="text-[11px] uppercase tracking-wider text-emerald-400 font-bold">De Reactiva a Preventiva</span>
+              <h3 class="text-base font-bold text-white">CENTRO DE DECISIONES EDUFLUJO</h3>
             </div>
-            <button onclick="evaluateAllRisks()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold">Recalcular Riesgos Ahora</button>
+            <button onclick="evaluateAllRisks()" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">Evaluar Riesgos</button>
           </div>
           <div class="p-5 space-y-4">
             <div id="decision-recommendations" class="space-y-2"></div>
             <div class="overflow-x-auto">
-              <table class="w-full text-sm text-left">
-                <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-950 text-slate-400 uppercase">
                   <tr>
-                    <th class="px-3 py-2.5">Alerta / Riesgo</th>
-                    <th class="px-3 py-2.5">Estudiante / Curso</th>
-                    <th class="px-3 py-2.5">Motivo Detectado</th>
-                    <th class="px-3 py-2.5">Cartera</th>
-                    <th class="px-3 py-2.5">Acción Recomendada</th>
-                    <th class="px-3 py-2.5">Responsable</th>
-                    <th class="px-3 py-2.5">Límite</th>
-                    <th class="px-3 py-2.5">Estado</th>
+                    <th class="px-3 py-2">Riesgo</th>
+                    <th class="px-3 py-2">Estudiante</th>
+                    <th class="px-3 py-2">Motivo</th>
+                    <th class="px-3 py-2">Cartera</th>
+                    <th class="px-3 py-2">Acción Recomendada</th>
+                    <th class="px-3 py-2">Responsable</th>
+                    <th class="px-3 py-2">Fecha Límite</th>
+                    <th class="px-3 py-2">Estado</th>
                   </tr>
                 </thead>
-                <tbody id="decision-table" class="divide-y divide-slate-100"></tbody>
+                <tbody id="decision-table" class="divide-y divide-slate-800"></tbody>
               </table>
             </div>
           </div>
         </div>
+
+        <!-- SIMULADOR EDITABLE DE AHORRO ADMINISTRATIVO -->
+        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 space-y-4">
+          <div>
+            <h3 class="font-bold text-white text-base">Simulador Editable de Ahorro Administrativo (Supuestos de Demostración)</h3>
+            <p class="text-xs text-slate-400">Fórmulas: Horas ahorradas = ((Minutos manuales - Minutos automatizados) × Casos) / 60 · Ahorro monetario = Horas ahorradas × Costo hora.</p>
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Recordatorios mensuales</label>
+              <input id="sim-cases" type="number" value="100" oninput="calcSimulator()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Minutos manuales / caso</label>
+              <input id="sim-manual" type="number" step="0.1" value="5" oninput="calcSimulator()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Minutos automatizados / caso</label>
+              <input id="sim-auto" type="number" step="0.1" value="1" oninput="calcSimulator()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Costo laboral por hora ($)</label>
+              <input id="sim-rate" type="number" step="0.1" value="4" oninput="calcSimulator()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white" />
+            </div>
+          </div>
+          <div id="sim-result" class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs"></div>
+        </div>
       </section>
 
-      <!-- VISTA 2: ESTUDIANTES -->
+      <!-- 2. ESTUDIANTES -->
       <section id="tab-estudiantes" class="tab-view hidden space-y-6">
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-          <h3 class="font-bold text-slate-800 mb-3">Registrar Nuevo Estudiante</h3>
+        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
+          <h3 class="font-bold text-white mb-3">Crear Estudiante</h3>
           <form onsubmit="createStudent(event)" class="grid grid-cols-1 md:grid-cols-5 gap-3">
-            <input id="st-name" required placeholder="Nombre completo" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-            <input id="st-ced" required placeholder="Cédula / ID" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-            <select id="st-course" required class="border border-slate-300 rounded-lg px-3 py-2 text-sm"></select>
-            <select id="st-guardian" required class="border border-slate-300 rounded-lg px-3 py-2 text-sm"></select>
-            <button type="submit" class="bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-lg px-4 py-2 text-sm">+ Guardar Estudiante</button>
+            <input id="st-name" required placeholder="Nombre completo" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+            <input id="st-ced" required placeholder="Identificación" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+            <select id="st-course" required class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"></select>
+            <select id="st-guardian" required class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"></select>
+            <button type="submit" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-lg px-4 py-2 text-sm">Registrar Estudiante</button>
           </form>
         </div>
 
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <h3 class="font-bold text-slate-800">Directorio Estudiantil y Semáforo de Riesgo</h3>
+            <h3 class="font-bold text-white">Estudiantes y Riesgo</h3>
             <div class="flex gap-2">
-              <input id="st-search" oninput="loadStudents()" placeholder="Buscar estudiante o representante..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm" />
-              <select id="st-risk-filter" onchange="loadStudents()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
-                <option value="">Todos los riesgos</option>
-                <option value="ROJO">ROJO (60-100)</option>
-                <option value="AMARILLO">AMARILLO (30-59)</option>
-                <option value="VERDE">VERDE (0-29)</option>
+              <input id="st-search" oninput="loadStudents()" placeholder="Buscar..." class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white" />
+              <select id="st-risk-filter" onchange="loadStudents()" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white">
+                <option value="">Todos</option>
+                <option value="ROJO">ROJO</option>
+                <option value="AMARILLO">AMARILLO</option>
+                <option value="VERDE">VERDE</option>
               </select>
             </div>
           </div>
           <div class="overflow-x-auto">
-            <table class="w-full text-sm text-left">
-              <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-950 text-slate-400 uppercase">
                 <tr>
                   <th class="px-3 py-2">Código</th>
                   <th class="px-3 py-2">Estudiante</th>
                   <th class="px-3 py-2">Curso</th>
                   <th class="px-3 py-2">Representante</th>
                   <th class="px-3 py-2">Saldo Pendiente</th>
-                  <th class="px-3 py-2">Índice Riesgo</th>
-                  <th class="px-3 py-2">Acciones Rápidas</th>
+                  <th class="px-3 py-2">Riesgo</th>
+                  <th class="px-3 py-2">Asistencia</th>
                 </tr>
               </thead>
-              <tbody id="students-table" class="divide-y divide-slate-100"></tbody>
+              <tbody id="students-table" class="divide-y divide-slate-800"></tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- VISTA 3: REPRESENTANTES -->
+      <!-- 3. REPRESENTANTES -->
       <section id="tab-representantes" class="tab-view hidden space-y-6">
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-          <h3 class="font-bold text-slate-800 mb-3">Registrar Nuevo Representante</h3>
+        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
+          <h3 class="font-bold text-white mb-3">Crear Representante</h3>
           <form onsubmit="createGuardian(event)" class="grid grid-cols-1 md:grid-cols-5 gap-3">
-            <input id="gd-name" required placeholder="Nombre completo" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-            <input id="gd-ced" required placeholder="Cédula" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-            <input id="gd-email" required type="email" placeholder="Correo electrónico" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-            <input id="gd-phone" required placeholder="Teléfono / WhatsApp" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-            <button type="submit" class="bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-lg px-4 py-2 text-sm">+ Guardar Representante</button>
+            <input id="gd-name" required placeholder="Nombre completo" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+            <input id="gd-ced" required placeholder="Identificación" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+            <input id="gd-email" required type="email" placeholder="Correo" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+            <input id="gd-phone" required placeholder="Teléfono" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+            <button type="submit" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-lg px-4 py-2 text-sm">Registrar Representante</button>
           </form>
         </div>
 
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
-          <h3 class="font-bold text-slate-800 mb-3">Representantes Registrados</h3>
-          <table class="w-full text-sm text-left">
-            <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto">
+          <h3 class="font-bold text-white mb-3">Representantes</h3>
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-950 text-slate-400 uppercase">
               <tr>
                 <th class="px-3 py-2">Código</th>
-                <th class="px-3 py-2">Representante</th>
+                <th class="px-3 py-2">Nombre</th>
                 <th class="px-3 py-2">Contacto</th>
                 <th class="px-3 py-2">Estudiantes</th>
-                <th class="px-3 py-2">Saldo Cartera</th>
-                <th class="px-3 py-2">Puntos / Categoría</th>
+                <th class="px-3 py-2">Saldo</th>
+                <th class="px-3 py-2">Puntos / Racha</th>
               </tr>
             </thead>
-            <tbody id="guardians-table" class="divide-y divide-slate-100"></tbody>
+            <tbody id="guardians-table" class="divide-y divide-slate-800"></tbody>
           </table>
         </div>
       </section>
 
-      <!-- VISTA 4: PENSIONES Y PAGOS -->
+      <!-- 4. PENSIONES -->
       <section id="tab-pensiones" class="tab-view hidden space-y-6">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-            <h3 class="font-bold text-slate-800 mb-3">Asignar Nueva Mensualidad</h3>
+          <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
+            <h3 class="font-bold text-white mb-3">Asignar Mensualidad</h3>
             <form onsubmit="createInvoice(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <select id="inv-student" required class="border border-slate-300 rounded-lg px-3 py-2 text-sm sm:col-span-2"></select>
-              <input id="inv-month" required placeholder="Mes (ej. 2026-12)" value="2026-12" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-              <input id="inv-concept" required placeholder="Concepto" value="Pensión Diciembre 2026" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-              <input id="inv-amount" required type="number" step="0.01" placeholder="Valor ($)" value="80.00" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-              <input id="inv-due" required type="date" value="2026-12-05" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-              <button type="submit" class="sm:col-span-2 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-lg px-4 py-2 text-sm">+ Asignar Mensualidad</button>
+              <select id="inv-student" required class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white sm:col-span-2"></select>
+              <input id="inv-month" required value="2026-12" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+              <input id="inv-concept" required value="Pensión Diciembre 2026" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+              <input id="inv-amount" required type="number" step="0.01" value="80.00" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+              <input id="inv-due" required type="date" value="2026-12-05" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+              <button type="submit" class="sm:col-span-2 bg-blue-700 hover:bg-blue-600 text-white font-bold rounded-lg px-4 py-2 text-sm">Crear Mensualidad</button>
             </form>
           </div>
 
-          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-            <h3 class="font-bold text-slate-800 mb-3">Registrar Pago Total o Parcial</h3>
+          <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
+            <h3 class="font-bold text-white mb-3">Registrar Pago (Total o Parcial)</h3>
             <form onsubmit="registerPayment(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <select id="pay-invoice" required class="border border-slate-300 rounded-lg px-3 py-2 text-sm sm:col-span-2"></select>
-              <input id="pay-amount" required type="number" step="0.01" placeholder="Monto a pagar ($)" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-              <select id="pay-method" class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+              <select id="pay-invoice" required class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white sm:col-span-2"></select>
+              <input id="pay-amount" required type="number" step="0.01" placeholder="Monto ($)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+              <select id="pay-method" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
                 <option>Transferencia Bancaria</option>
-                <option>Depósito Bancario</option>
-                <option>Botón de Pago Web</option>
-                <option>Efectivo Colecturía</option>
+                <option>Depósito</option>
+                <option>Pago en Caja</option>
               </select>
-              <input id="pay-ref" placeholder="N.º Comprobante / Referencia" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-              <input id="pay-date" type="date" value="2026-11-27" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-              <button type="submit" class="sm:col-span-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg px-4 py-2 text-sm">Registrar Pago y Recalcular Saldo</button>
+              <input id="pay-ref" placeholder="Referencia / Comprobante" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+              <input id="pay-date" type="date" value="2026-11-27" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+              <button type="submit" class="sm:col-span-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-lg px-4 py-2 text-sm">Registrar Pago</button>
             </form>
           </div>
         </div>
 
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto">
           <div class="flex items-center justify-between mb-3">
-            <h3 class="font-bold text-slate-800">Estado de Cuenta de Mensualidades</h3>
-            <select id="inv-filter-status" onchange="loadInvoices()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
-              <option value="">Todos los estados</option>
+            <h3 class="font-bold text-white">Mensualidades</h3>
+            <select id="inv-filter-status" onchange="loadInvoices()" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white">
+              <option value="">Todos</option>
               <option value="VENCIDO">VENCIDO</option>
               <option value="PARCIAL">PARCIAL</option>
               <option value="PENDIENTE">PENDIENTE</option>
               <option value="PAGADO">PAGADO</option>
             </select>
           </div>
-          <table class="w-full text-sm text-left">
-            <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-950 text-slate-400 uppercase">
               <tr>
                 <th class="px-3 py-2">Código</th>
                 <th class="px-3 py-2">Estudiante</th>
@@ -322,149 +320,179 @@
                 <th class="px-3 py-2">Estado</th>
               </tr>
             </thead>
-            <tbody id="invoices-table" class="divide-y divide-slate-100"></tbody>
+            <tbody id="invoices-table" class="divide-y divide-slate-800"></tbody>
           </table>
         </div>
       </section>
 
-      <!-- VISTA 5: COBRANZA PREVENTIVA -->
+      <!-- 5. COBRANZA -->
       <section id="tab-cobranza" class="tab-view hidden space-y-6">
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h3 class="font-bold text-slate-900">Motor de Cobranza Empática y Preventiva (Workflow 01 n8n)</h3>
-            <p class="text-xs text-slate-500 mt-1">Reglas activas: 3 días antes (preventivo) · Día 0 (vencimiento) · +3 días (recordatorio) · +7 días (tarea prioritaria) · +15 días (escalamiento). Deduplicación automática.</p>
+            <h3 class="font-bold text-white">Motor de Cobranza Inteligente (WF01)</h3>
+            <p class="text-xs text-slate-400">3d antes: preventivo · Día 0: vencimiento · +3d: seguimiento · +7d: tarea prioritaria · +15d: escalamiento.</p>
           </div>
-          <button onclick="runCollectionsEngine()" class="px-4 py-2.5 rounded-lg bg-blue-900 hover:bg-blue-800 text-white font-semibold text-sm">Ejecutar Motor de Cobranza</button>
+          <div class="flex gap-2">
+            <button onclick="simulateEventFailure()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-semibold">Simular Fallo Evento</button>
+            <button onclick="recoverPendingEvents()" class="px-3 py-2 rounded-lg bg-blue-700 hover:bg-blue-600 text-white text-xs font-semibold">Recuperar Eventos</button>
+            <button onclick="runCollectionsEngine()" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">Ejecutar Cobranza</button>
+          </div>
         </div>
 
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
-          <h3 class="font-bold text-slate-800 mb-3">Bandeja de Notificaciones Emitidas (Trazabilidad Completa)</h3>
-          <table class="w-full text-sm text-left">
-            <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto">
+          <h3 class="font-bold text-white mb-3">Bandeja de Notificaciones</h3>
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-950 text-slate-400 uppercase">
               <tr>
                 <th class="px-3 py-2">ID</th>
                 <th class="px-3 py-2">Representante</th>
                 <th class="px-3 py-2">Estudiante</th>
                 <th class="px-3 py-2">Mensualidad</th>
-                <th class="px-3 py-2">Pendiente</th>
+                <th class="px-3 py-2">Saldo</th>
                 <th class="px-3 py-2">Regla</th>
                 <th class="px-3 py-2">Canal</th>
                 <th class="px-3 py-2">Mensaje</th>
               </tr>
             </thead>
-            <tbody id="notifications-table" class="divide-y divide-slate-100"></tbody>
+            <tbody id="notifications-table" class="divide-y divide-slate-800"></tbody>
           </table>
         </div>
-      </section>
 
-      <!-- VISTA 6: ALERTAS Y RIESGO -->
-      <section id="tab-alertas" class="tab-view hidden space-y-6">
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-          <h3 class="font-bold text-slate-800 mb-1">Detector Inteligente de Riesgo (0 a 100 pts)</h3>
-          <p class="text-xs text-slate-500 mb-4">Ponderación determinística: Deuda y atrasos (50 pts) + Ausencias recurrentes (30 pts) + Falta de respuesta (10 pts) + Falta de actividad (10 pts). Orientado al acompañamiento, nunca a la exclusión.</p>
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm text-left">
-              <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
-                <tr>
-                  <th class="px-3 py-2">Código</th>
-                  <th class="px-3 py-2">Estudiante</th>
-                  <th class="px-3 py-2">Puntaje</th>
-                  <th class="px-3 py-2">Factores que Generaron la Alerta</th>
-                  <th class="px-3 py-2">Responsable</th>
-                  <th class="px-3 py-2">Estado</th>
-                  <th class="px-3 py-2">Gestión</th>
-                </tr>
-              </thead>
-              <tbody id="alerts-table" class="divide-y divide-slate-100"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- VISTA 7: SEGUIMIENTO (TAREAS) -->
-      <section id="tab-seguimiento" class="tab-view hidden space-y-6">
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="font-bold text-slate-800">Tareas de Seguimiento Administrativo y Acompañamiento</h3>
-            <button onclick="runFollowupCheck()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-semibold">Ejecutar Revisión Workflow 05</button>
-          </div>
-          <table class="w-full text-sm text-left">
-            <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto">
+          <h3 class="font-bold text-white mb-3">Cola de Eventos n8n (Persistencia y Recuperación)</h3>
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-950 text-slate-400 uppercase">
               <tr>
-                <th class="px-3 py-2">Tarea</th>
-                <th class="px-3 py-2">Estudiante / Riesgo</th>
-                <th class="px-3 py-2">Prioridad</th>
-                <th class="px-3 py-2">Responsable</th>
-                <th class="px-3 py-2">Fecha Límite</th>
+                <th class="px-3 py-2">Evento</th>
+                <th class="px-3 py-2">Workflow</th>
+                <th class="px-3 py-2">Tipo</th>
                 <th class="px-3 py-2">Estado</th>
-                <th class="px-3 py-2">Registrar Resultado</th>
+                <th class="px-3 py-2">Intentos</th>
+                <th class="px-3 py-2">Detalle</th>
               </tr>
             </thead>
-            <tbody id="tasks-table" class="divide-y divide-slate-100"></tbody>
+            <tbody id="events-table" class="divide-y divide-slate-800"></tbody>
           </table>
         </div>
       </section>
 
-      <!-- VISTA 8: INCENTIVOS -->
+      <!-- 6. ALERTAS -->
+      <section id="tab-alertas" class="tab-view hidden space-y-6">
+        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto">
+          <h3 class="font-bold text-white mb-3">Alertas de Riesgo (VERDE 0–29 · AMARILLO 30–59 · ROJO 60–100)</h3>
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-950 text-slate-400 uppercase">
+              <tr>
+                <th class="px-3 py-2">Código</th>
+                <th class="px-3 py-2">Estudiante</th>
+                <th class="px-3 py-2">Riesgo</th>
+                <th class="px-3 py-2">Factores</th>
+                <th class="px-3 py-2">Responsable</th>
+                <th class="px-3 py-2">Estado</th>
+                <th class="px-3 py-2">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="alerts-table" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 7. SEGUIMIENTO -->
+      <section id="tab-seguimiento" class="tab-view hidden space-y-6">
+        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-white">Tareas de Seguimiento (WF05)</h3>
+            <button onclick="runFollowupCheck()" class="px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-600 text-white text-xs font-semibold">Revisar Tareas</button>
+          </div>
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-950 text-slate-400 uppercase">
+              <tr>
+                <th class="px-3 py-2">Tarea</th>
+                <th class="px-3 py-2">Estudiante</th>
+                <th class="px-3 py-2">Prioridad</th>
+                <th class="px-3 py-2">Responsable</th>
+                <th class="px-3 py-2">Límite</th>
+                <th class="px-3 py-2">Estado</th>
+                <th class="px-3 py-2">Resultado</th>
+              </tr>
+            </thead>
+            <tbody id="tasks-table" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 8. INCENTIVOS -->
       <section id="tab-incentivos" class="tab-view hidden space-y-6">
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-            <h3 class="font-bold text-slate-800 mb-3">Familias Destacadas por Puntualidad</h3>
+          <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
+            <h3 class="font-bold text-white mb-3">Cumplimiento Puntual</h3>
             <div id="incentives-leaderboard" class="space-y-2"></div>
           </div>
-          <div class="lg:col-span-2 bg-white p-5 rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
-            <h3 class="font-bold text-slate-800 mb-1">Historial de Puntos y Beneficios (Sujetos a Aprobación Institucional)</h3>
-            <p class="text-xs text-slate-500 mb-3">50 pts por pago puntual · 3 pagos seguidos = Reconocimiento especial · 6 pagos seguidos = Beneficio institucional configurable.</p>
-            <table class="w-full text-sm text-left">
-              <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+          <div class="lg:col-span-2 bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto">
+            <h3 class="font-bold text-white mb-3">Historial de Puntos y Beneficios (Aprobación Institucional)</h3>
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-950 text-slate-400 uppercase">
                 <tr>
                   <th class="px-3 py-2">Representante</th>
                   <th class="px-3 py-2">Puntos</th>
                   <th class="px-3 py-2">Categoría</th>
                   <th class="px-3 py-2">Beneficio</th>
-                  <th class="px-3 py-2">Aprobación</th>
+                  <th class="px-3 py-2">Estado</th>
                 </tr>
               </thead>
-              <tbody id="incentives-table" class="divide-y divide-slate-100"></tbody>
+              <tbody id="incentives-table" class="divide-y divide-slate-800"></tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- VISTA 9: REPORTES DIRECCIÓN -->
+      <!-- 9. REPORTES (INCLUYE ENTREVISTAS DE CAMPO Y AUDITORÍA) -->
       <section id="tab-reportes" class="tab-view hidden space-y-6">
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-          <div class="flex items-center justify-between mb-4">
-            <div>
-              <h3 class="font-bold text-slate-900">Vista Ejecutiva para Dirección Administrativa</h3>
-              <p class="text-xs text-slate-500">Consolidado de liquidez institucional y bitácora de auditoría del sistema</p>
-            </div>
-            <button onclick="generateLiquidityReport()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Generar Reporte Liquidez (Workflow 04)</button>
+        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-white">Reporte de Liquidez (WF04) y Auditoría</h3>
+            <button onclick="generateLiquidityReport()" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">Generar Reporte Liquidez</button>
           </div>
-          <div id="liquidity-summary" class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6"></div>
-          <h4 class="font-bold text-slate-800 text-sm mb-2">Bitácora de Auditoría y Ejecuciones n8n</h4>
+          <div id="liquidity-summary" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
           <div class="overflow-x-auto">
             <table class="w-full text-xs text-left">
-              <thead class="bg-slate-50 text-slate-600 uppercase">
+              <thead class="bg-slate-950 text-slate-400 uppercase">
                 <tr>
-                  <th class="px-3 py-2">Fecha/Hora</th>
+                  <th class="px-3 py-2">Fecha</th>
                   <th class="px-3 py-2">Actor</th>
                   <th class="px-3 py-2">Acción</th>
                   <th class="px-3 py-2">Entidad</th>
                   <th class="px-3 py-2">Detalle</th>
                 </tr>
               </thead>
-              <tbody id="audit-table" class="divide-y divide-slate-100"></tbody>
+              <tbody id="audit-table" class="divide-y divide-slate-800"></tbody>
             </table>
           </div>
         </div>
+
+        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 space-y-4">
+          <h3 class="font-bold text-white">Registro de Entrevistas / Investigación de Campo (C1)</h3>
+          <form onsubmit="saveInterview(event)" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <input id="int-inst" required placeholder="Institución" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+            <input id="int-role" required placeholder="Cargo del entrevistado" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+            <input id="int-date" required type="date" value="2026-11-27" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+            <input id="int-prob" required placeholder="Problema identificado" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+            <input id="int-method" required placeholder="Método actual de cobranza" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+            <input id="int-time" required placeholder="Tiempo invertido" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+            <input id="int-freq" required placeholder="Frecuencia de atrasos" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+            <input id="int-diff" required placeholder="Dificultades principales" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+            <input id="int-need" required placeholder="Necesidad prioritaria" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+            <input id="int-obs" placeholder="Observaciones" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white md:col-span-2" />
+            <button type="submit" class="bg-blue-700 hover:bg-blue-600 text-white font-bold rounded-lg px-4 py-2">Guardar Entrevista</button>
+          </form>
+          <div id="interviews-list" class="space-y-2 text-xs"></div>
+        </div>
       </section>
 
-      <!-- VISTA 10: CONFIGURACIÓN -->
+      <!-- 10. CONFIGURACIÓN -->
       <section id="tab-configuracion" class="tab-view hidden space-y-6">
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm max-w-3xl">
-          <h3 class="font-bold text-slate-800 mb-1">Parámetros Configurables de Cobranza e Incentivos</h3>
-          <p class="text-xs text-slate-500 mb-4">Ajusta los umbrales determinísticos sin modificar código.</p>
+        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 max-w-3xl">
+          <h3 class="font-bold text-white mb-3">Reglas Configurables del Sistema</h3>
           <form onsubmit="saveRules(event)" id="rules-form" class="space-y-3"></form>
         </div>
       </section>
@@ -473,52 +501,47 @@
   </main>
 
   <!-- MODAL MODO DEMO HACKATHON -->
-  <div id="demo-modal" class="hidden fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5">
-      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+  <div id="demo-modal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-6 space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <div>
-          <span class="text-xs font-bold uppercase text-emerald-600">Entorno Controlado para Jurado</span>
-          <h3 class="text-xl font-bold text-slate-900">MODO DEMO HACKATHON — EDUFLUJO 360</h3>
+          <span class="text-xs font-bold uppercase text-emerald-400">Reproducible sobre SQLite</span>
+          <h3 class="text-lg font-bold text-white">MODO DEMO HACKATHON — EDUFLUJO 360</h3>
         </div>
-        <button onclick="closeDemoModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+        <button onclick="closeDemoModal()" class="text-slate-400 hover:text-white font-bold">✕</button>
       </div>
 
-      <p class="text-sm text-slate-600">Ejecuta los tres escenarios reales sobre la base de datos SQLite simulada. Cada acción actualiza indicadores, alertas, tareas y puntos en tiempo real.</p>
-
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="border border-slate-200 rounded-xl p-4 flex flex-col justify-between bg-slate-50">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div class="border border-slate-800 bg-slate-950 rounded-xl p-4 flex flex-col justify-between">
           <div>
-            <span class="text-xs font-bold text-blue-800">ESCENARIO A</span>
-            <h4 class="font-bold text-slate-900 mt-1">Recuperación de Cartera</h4>
-            <p class="text-xs text-slate-600 mt-1"><strong>Familia Pérez:</strong> 2 mensualidades vencidas ($160) + 1 próxima a vencer. Activa cobranza preventiva y tarea administrativa.</p>
+            <span class="font-bold text-sky-400">ESCENARIO A — COBRANZA</span>
+            <p class="text-slate-300 mt-2"><strong>Familia Pérez:</strong> 2 mensualidades ($160) + 1 próxima a vencer. Ejecuta cobranza, envía evento, crea tarea y actualiza dashboard.</p>
           </div>
-          <button onclick="runDemo('A')" class="mt-4 w-full py-2 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-xs font-semibold">Ejecutar Escenario A</button>
+          <button onclick="runDemo('A')" class="mt-4 w-full py-2 rounded-lg bg-blue-700 hover:bg-blue-600 text-white font-bold">Ejecutar Escenario A</button>
         </div>
 
-        <div class="border border-slate-200 rounded-xl p-4 flex flex-col justify-between bg-slate-50">
+        <div class="border border-slate-800 bg-slate-950 rounded-xl p-4 flex flex-col justify-between">
           <div>
-            <span class="text-xs font-bold text-red-700">ESCENARIO B</span>
-            <h4 class="font-bold text-slate-900 mt-1">Alerta Temprana</h4>
-            <p class="text-xs text-slate-600 mt-1"><strong>Familia Gómez:</strong> 2 vencidas + 5 ausencias + baja respuesta. Calcula riesgo alto, explica factores y asigna seguimiento DECE.</p>
+            <span class="font-bold text-rose-400">ESCENARIO B — ALERTA TEMPRANA</span>
+            <p class="text-slate-300 mt-2"><strong>Familia Gómez:</strong> 2 mensualidades + 5 ausencias + falta de respuesta. Calcula riesgo alto, explica factores y asigna tarea.</p>
           </div>
-          <button onclick="runDemo('B')" class="mt-4 w-full py-2 rounded-lg bg-red-700 hover:bg-red-600 text-white text-xs font-semibold">Ejecutar Escenario B</button>
+          <button onclick="runDemo('B')" class="mt-4 w-full py-2 rounded-lg bg-rose-700 hover:bg-rose-600 text-white font-bold">Ejecutar Escenario B</button>
         </div>
 
-        <div class="border border-slate-200 rounded-xl p-4 flex flex-col justify-between bg-slate-50">
+        <div class="border border-slate-800 bg-slate-950 rounded-xl p-4 flex flex-col justify-between">
           <div>
-            <span class="text-xs font-bold text-emerald-700">ESCENARIO C</span>
-            <h4 class="font-bold text-slate-900 mt-1">Fidelización</h4>
-            <p class="text-xs text-slate-600 mt-1"><strong>Familia Torres:</strong> Pago anticipado e historial puntual. Registra pago, suma +50 pts y emite reconocimiento.</p>
+            <span class="font-bold text-emerald-400">ESCENARIO C — INCENTIVO</span>
+            <p class="text-slate-300 mt-2"><strong>Familia Torres:</strong> Pago puntual e historial de cumplimiento. Registra pago, asigna puntos y genera reconocimiento.</p>
           </div>
-          <button onclick="runDemo('C')" class="mt-4 w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Ejecutar Escenario C</button>
+          <button onclick="runDemo('C')" class="mt-4 w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold">Ejecutar Escenario C</button>
         </div>
       </div>
 
-      <div id="demo-output" class="hidden p-3.5 rounded-xl bg-slate-900 text-emerald-300 text-xs font-mono"></div>
+      <div id="demo-output" class="hidden p-3 rounded-xl bg-slate-950 border border-slate-800 text-emerald-300 text-xs font-mono"></div>
 
-      <div class="flex items-center justify-between pt-3 border-t border-slate-200">
-        <button onclick="resetDemo()" class="px-4 py-2 rounded-lg border border-red-300 text-red-700 hover:bg-red-50 text-xs font-semibold">↺ Reiniciar Estado Inicial Demo</button>
-        <button onclick="closeDemoModal()" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-xs font-semibold">Cerrar</button>
+      <div class="flex items-center justify-between pt-3 border-t border-slate-800">
+        <button id="btn-demo-reset" onclick="resetDemo()" class="px-4 py-2 rounded-lg bg-rose-950 hover:bg-rose-900 text-rose-200 text-xs font-bold">Reiniciar Escenario / DEMO</button>
+        <button onclick="closeDemoModal()" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-xs">Cerrar</button>
       </div>
     </div>
   </div>
@@ -534,7 +557,6 @@
       setTimeout(() => t.classList.add('hidden'), 4500);
     }
 
-    // Navegación
     document.querySelectorAll('#nav-menu button').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('#nav-menu button').forEach(b => b.classList.remove('active'));
@@ -546,7 +568,7 @@
         if (tab === 'estudiantes') loadStudents();
         if (tab === 'representantes') loadGuardians();
         if (tab === 'pensiones') loadInvoices();
-        if (tab === 'cobranza') loadNotifications();
+        if (tab === 'cobranza') { loadNotifications(); loadEvents(); }
         if (tab === 'alertas') loadAlerts();
         if (tab === 'seguimiento') loadTasks();
         if (tab === 'incentivos') loadIncentives();
@@ -554,6 +576,27 @@
         if (tab === 'configuracion') loadRules();
       });
     });
+
+    function calcSimulator() {
+      const cases = parseFloat(document.getElementById('sim-cases').value) || 0;
+      const manual = parseFloat(document.getElementById('sim-manual').value) || 0;
+      const auto = parseFloat(document.getElementById('sim-auto').value) || 0;
+      const rate = parseFloat(document.getElementById('sim-rate').value) || 0;
+
+      const manualMin = manual * cases;
+      const autoMin = auto * cases;
+      const savedMin = Math.max(0, manualMin - autoMin);
+      const savedHours = savedMin / 60;
+      const savedMoney = savedHours * rate;
+
+      document.getElementById('sim-result').innerHTML = `
+        <div class="p-3 rounded-lg bg-slate-950 border border-slate-800"><span class="text-slate-400">Minutos manuales:</span><div class="font-bold text-white mt-1">${manualMin.toFixed(1)} min</div></div>
+        <div class="p-3 rounded-lg bg-slate-950 border border-slate-800"><span class="text-slate-400">Minutos automatizados:</span><div class="font-bold text-white mt-1">${autoMin.toFixed(1)} min</div></div>
+        <div class="p-3 rounded-lg bg-slate-950 border border-slate-800"><span class="text-slate-400">Minutos ahorrados:</span><div class="font-bold text-emerald-400 mt-1">${savedMin.toFixed(1)} min</div></div>
+        <div class="p-3 rounded-lg bg-slate-950 border border-slate-800"><span class="text-slate-400">Horas liberadas:</span><div class="font-bold text-sky-400 mt-1">${savedHours.toFixed(2)} h</div></div>
+        <div class="p-3 rounded-lg bg-slate-950 border border-slate-800"><span class="text-slate-400">Ahorro estimado:</span><div class="font-bold text-emerald-400 mt-1">$${savedMoney.toFixed(2)}</div></div>
+      `;
+    }
 
     async function initSelectors() {
       const [courses, students, guardians] = await Promise.all([
@@ -572,7 +615,7 @@
       const invStudent = document.getElementById('inv-student');
       students.forEach(s => {
         fStudent.innerHTML += `<option value="${s.id}">${s.code} - ${s.full_name}</option>`;
-        invStudent.innerHTML += `<option value="${s.id}">${s.code} - ${s.full_name} (${s.course_name})</option>`;
+        invStudent.innerHTML += `<option value="${s.id}">${s.code} - ${s.full_name}</option>`;
       });
 
       const fGuardian = document.getElementById('f-guardian');
@@ -599,66 +642,64 @@
       const data = await fetch('/api/dashboard?' + params.toString()).then(r => r.json());
       const k = data.kpis;
       const cards = [
-        { label: 'Estudiantes', val: k.students_count, color: 'text-slate-900' },
-        { label: 'Representantes', val: k.guardians_count, color: 'text-slate-900' },
-        { label: 'Ingresos Cobrados', val: '$' + k.collected_income.toLocaleString('en-US', {minimumFractionDigits:2}), color: 'text-emerald-600' },
-        { label: 'Ingresos Proyectados', val: '$' + k.projected_income.toLocaleString('en-US', {minimumFractionDigits:2}), color: 'text-blue-900' },
-        { label: 'Cartera Pendiente', val: '$' + k.pending_portfolio.toLocaleString('en-US', {minimumFractionDigits:2}), color: 'text-amber-600' },
-        { label: 'Cartera Vencida', val: '$' + k.overdue_portfolio.toLocaleString('en-US', {minimumFractionDigits:2}), color: 'text-red-600' },
-        { label: '% Recuperación', val: k.recovery_rate + '%', color: 'text-emerald-700' },
-        { label: 'Próximas a Vencer', val: k.upcoming_invoices, color: 'text-blue-700' },
-        { label: 'Alertas Activas', val: k.open_alerts, color: 'text-red-600' },
-        { label: 'Tareas Pendientes', val: k.pending_tasks, color: 'text-slate-800' }
+        { label: 'Total Estudiantes', val: k.students_count, color: 'text-white' },
+        { label: 'Total Representantes', val: k.guardians_count, color: 'text-white' },
+        { label: 'Ingresos Cobrados', val: '$' + k.collected_income.toFixed(2), color: 'text-emerald-400' },
+        { label: 'Ingresos Proyectados', val: '$' + k.projected_income.toFixed(2), color: 'text-sky-400' },
+        { label: 'Cartera Pendiente', val: '$' + k.pending_portfolio.toFixed(2), color: 'text-amber-300' },
+        { label: 'Cartera Vencida', val: '$' + k.overdue_portfolio.toFixed(2), color: 'text-rose-400' },
+        { label: '% Recuperación', val: k.recovery_rate + '%', color: 'text-emerald-400' },
+        { label: 'Próximas a Vencer', val: k.upcoming_invoices, color: 'text-sky-300' },
+        { label: 'Alertas Financieras', val: k.open_alerts, color: 'text-rose-400' },
+        { label: 'Tareas Pendientes', val: k.pending_tasks, color: 'text-amber-300' }
       ];
       document.getElementById('kpi-grid').innerHTML = cards.map(c => `
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <p class="text-xs font-medium text-slate-500">${c.label}</p>
+        <div class="bg-slate-900 p-4 rounded-xl border border-slate-800">
+          <p class="text-xs text-slate-400">${c.label}</p>
           <p class="text-xl font-bold mt-1 ${c.color}">${c.val}</p>
         </div>
       `).join('');
 
-      // Gráficos
       if (incomeChartInstance) incomeChartInstance.destroy();
       incomeChartInstance = new Chart(document.getElementById('incomeChart'), {
         type: 'bar',
         data: {
           labels: data.monthly_series.map(m => m.billing_month),
           datasets: [
-            { label: 'Proyectado ($)', data: data.monthly_series.map(m => m.projected), backgroundColor: '#94a3b8' },
-            { label: 'Cobrado Real ($)', data: data.monthly_series.map(m => m.collected), backgroundColor: '#10b981' },
-            { label: 'Vencido ($)', data: data.monthly_series.map(m => m.overdue), backgroundColor: '#ef4444' }
+            { label: 'Proyectado ($)', data: data.monthly_series.map(m => m.projected), backgroundColor: '#64748b' },
+            { label: 'Cobrado ($)', data: data.monthly_series.map(m => m.collected), backgroundColor: '#10b981' },
+            { label: 'Vencido ($)', data: data.monthly_series.map(m => m.overdue), backgroundColor: '#f43f5e' }
           ]
         },
-        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        options: { responsive: true, plugins: { legend: { labels: { color: '#cbd5e1' } } }, scales: { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8' } } } }
       });
 
       if (riskChartInstance) riskChartInstance.destroy();
-      const riskMap = { VERDE: 0, AMARILLO: 0, ROJO: 0 };
-      data.risk_distribution.forEach(r => riskMap[r.risk_level] = r.count);
+      const rm = { VERDE: 0, AMARILLO: 0, ROJO: 0 };
+      data.risk_distribution.forEach(r => rm[r.risk_level] = r.count);
       riskChartInstance = new Chart(document.getElementById('riskChart'), {
         type: 'doughnut',
         data: {
-          labels: ['Verde (0-29)', 'Amarillo (30-59)', 'Rojo (60-100)'],
-          datasets: [{ data: [riskMap.VERDE, riskMap.AMARILLO, riskMap.ROJO], backgroundColor: ['#10b981', '#f59e0b', '#ef4444'] }]
+          labels: ['VERDE (0–29)', 'AMARILLO (30–59)', 'ROJO (60–100)'],
+          datasets: [{ data: [rm.VERDE, rm.AMARILLO, rm.ROJO], backgroundColor: ['#10b981', '#f59e0b', '#f43f5e'] }]
         },
-        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        options: { responsive: true, plugins: { legend: { labels: { color: '#cbd5e1' } } } }
       });
 
-      // Centro de Decisiones
-      document.getElementById('decision-recommendations').innerHTML = data.decision_center.recommendations.map(rec => `
-        <div class="p-3 rounded-lg bg-blue-50 border border-blue-200 text-blue-950 text-xs font-medium">💡 ${rec}</div>
+      document.getElementById('decision-recommendations').innerHTML = data.decision_center.recommendations.map(r => `
+        <div class="p-3 rounded-lg bg-slate-950 border border-blue-900 text-sky-200 text-xs">${r}</div>
       `).join('');
 
       document.getElementById('decision-table').innerHTML = data.decision_center.priority_alerts.map(a => `
         <tr>
-          <td class="px-3 py-2.5 font-semibold"><span class="px-2 py-0.5 rounded text-xs badge-${a.risk_level}">${a.risk_level} (${a.risk_score})</span></td>
-          <td class="px-3 py-2.5"><div class="font-medium text-slate-900">${a.student_name}</div><div class="text-xs text-slate-500">${a.course_name}</div></td>
-          <td class="px-3 py-2.5 text-xs text-slate-700">${a.factors.join(' · ')}</td>
-          <td class="px-3 py-2.5 font-bold text-slate-900">$${Number(a.portfolio_value).toFixed(2)}</td>
-          <td class="px-3 py-2.5 text-xs text-slate-700">${a.recommended_action}</td>
-          <td class="px-3 py-2.5 text-xs font-medium">${a.assigned_to}</td>
-          <td class="px-3 py-2.5 text-xs">${a.due_date}</td>
-          <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded text-xs badge-PENDIENTE">${a.status}</span></td>
+          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded font-bold badge-${a.risk_level}">${a.risk_level} (${a.risk_score})</span></td>
+          <td class="px-3 py-2 text-white font-medium">${a.student_name}</td>
+          <td class="px-3 py-2 text-slate-300">${a.factors.join(' · ')}</td>
+          <td class="px-3 py-2 font-bold text-white">$${Number(a.portfolio_value).toFixed(2)}</td>
+          <td class="px-3 py-2 text-slate-300">${a.recommended_action}</td>
+          <td class="px-3 py-2 text-slate-200">${a.assigned_to}</td>
+          <td class="px-3 py-2 text-slate-300">${a.due_date}</td>
+          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded badge-PENDIENTE">${a.status}</span></td>
         </tr>
       `).join('');
     }
@@ -669,15 +710,13 @@
       const rows = await fetch(`/api/students?q=${encodeURIComponent(q)}&risk_level=${encodeURIComponent(risk)}`).then(r => r.json());
       document.getElementById('students-table').innerHTML = rows.map(s => `
         <tr>
-          <td class="px-3 py-2 font-mono text-xs">${s.code}</td>
-          <td class="px-3 py-2 font-medium">${s.full_name}</td>
-          <td class="px-3 py-2 text-xs">${s.course_name}</td>
-          <td class="px-3 py-2 text-xs">${s.guardian_name}</td>
-          <td class="px-3 py-2 font-semibold">$${Number(s.total_pending).toFixed(2)}</td>
-          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded text-xs font-bold badge-${s.risk_level}">${s.risk_level} (${s.risk_score})</span></td>
-          <td class="px-3 py-2">
-            <button onclick="markAbsence(${s.id})" class="px-2 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold">+ Ausencia</button>
-          </td>
+          <td class="px-3 py-2 font-mono text-slate-400">${s.code}</td>
+          <td class="px-3 py-2 text-white font-medium">${s.full_name}</td>
+          <td class="px-3 py-2 text-slate-300">${s.course_name}</td>
+          <td class="px-3 py-2 text-slate-300">${s.guardian_name}</td>
+          <td class="px-3 py-2 font-bold text-white">$${Number(s.total_pending).toFixed(2)}</td>
+          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded font-bold badge-${s.risk_level}">${s.risk_level} (${s.risk_score})</span></td>
+          <td class="px-3 py-2"><button onclick="markAbsence(${s.id})" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-300">+ Ausencia</button></td>
         </tr>
       `).join('');
     }
@@ -693,15 +732,15 @@
           guardian_id: document.getElementById('st-guardian').value
         })
       });
-      if (res.ok) { e.target.reset(); showToast('Estudiante registrado correctamente'); loadStudents(); loadDashboard(); }
+      if (res.ok) { e.target.reset(); showToast('Estudiante creado'); loadStudents(); loadDashboard(); }
     }
 
     async function markAbsence(studentId) {
       const res = await fetch('/api/attendance', {
         method: 'POST', headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({ student_id: studentId, status: 'AUSENTE', reason: 'Registro manual en panel' })
+        body: JSON.stringify({ student_id: studentId, status: 'AUSENTE', reason: 'Registro desde panel' })
       }).then(r => r.json());
-      showToast(`Ausencia registrada. Riesgo actualizado: ${res.risk.risk_level} (${res.risk.risk_score} pts)`);
+      showToast(`Ausencia registrada · Riesgo ${res.risk.risk_level} (${res.risk.risk_score})`);
       loadStudents();
     }
 
@@ -709,12 +748,12 @@
       const rows = await fetch('/api/guardians').then(r => r.json());
       document.getElementById('guardians-table').innerHTML = rows.map(g => `
         <tr>
-          <td class="px-3 py-2 font-mono text-xs">${g.code}</td>
-          <td class="px-3 py-2 font-medium">${g.full_name}</td>
-          <td class="px-3 py-2 text-xs">${g.email} · ${g.phone}</td>
-          <td class="px-3 py-2 text-center">${g.students_count}</td>
-          <td class="px-3 py-2 font-semibold">$${Number(g.total_balance).toFixed(2)}</td>
-          <td class="px-3 py-2 text-xs"><span class="font-bold text-emerald-700">${g.points} pts</span> · ${g.recognition_tier}</td>
+          <td class="px-3 py-2 font-mono text-slate-400">${g.code}</td>
+          <td class="px-3 py-2 text-white font-medium">${g.full_name}</td>
+          <td class="px-3 py-2 text-slate-300">${g.email} · ${g.phone}</td>
+          <td class="px-3 py-2">${g.students_count}</td>
+          <td class="px-3 py-2 font-bold text-white">$${Number(g.total_balance).toFixed(2)}</td>
+          <td class="px-3 py-2 text-emerald-400 font-semibold">${g.points} pts · Racha ${g.consecutive_on_time}</td>
         </tr>
       `).join('');
     }
@@ -730,7 +769,7 @@
           phone: document.getElementById('gd-phone').value
         })
       });
-      if (res.ok) { e.target.reset(); showToast('Representante registrado'); loadGuardians(); }
+      if (res.ok) { e.target.reset(); showToast('Representante creado'); loadGuardians(); }
     }
 
     async function loadInvoices() {
@@ -738,20 +777,19 @@
       const rows = await fetch('/api/invoices?status=' + encodeURIComponent(status)).then(r => r.json());
       const paySel = document.getElementById('pay-invoice');
       paySel.innerHTML = '';
-      rows.filter(i => i.status !== 'PAGADO').slice(0, 60).forEach(i => {
+      rows.filter(i => i.status !== 'PAGADO').slice(0, 80).forEach(i => {
         paySel.innerHTML += `<option value="${i.id}">${i.code} — ${i.student_name} (${i.concept}) · Saldo: $${Number(i.balance).toFixed(2)}</option>`;
       });
-
       document.getElementById('invoices-table').innerHTML = rows.slice(0, 120).map(i => `
         <tr>
-          <td class="px-3 py-2 font-mono text-xs">${i.code}</td>
-          <td class="px-3 py-2 font-medium">${i.student_name}</td>
-          <td class="px-3 py-2 text-xs">${i.concept}</td>
-          <td class="px-3 py-2 text-xs">${i.due_date}</td>
+          <td class="px-3 py-2 font-mono text-slate-400">${i.code}</td>
+          <td class="px-3 py-2 text-white font-medium">${i.student_name}</td>
+          <td class="px-3 py-2 text-slate-300">${i.concept}</td>
+          <td class="px-3 py-2 text-slate-300">${i.due_date}</td>
           <td class="px-3 py-2">$${Number(i.amount).toFixed(2)}</td>
-          <td class="px-3 py-2 text-emerald-700">$${Number(i.paid_amount).toFixed(2)}</td>
-          <td class="px-3 py-2 font-bold">$${Number(i.balance).toFixed(2)}</td>
-          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded text-xs font-bold badge-${i.status}">${i.status}</span></td>
+          <td class="px-3 py-2 text-emerald-400">$${Number(i.paid_amount).toFixed(2)}</td>
+          <td class="px-3 py-2 font-bold text-white">$${Number(i.balance).toFixed(2)}</td>
+          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded font-bold badge-${i.status}">${i.status}</span></td>
         </tr>
       `).join('');
     }
@@ -768,7 +806,7 @@
           due_date: document.getElementById('inv-due').value
         })
       });
-      if (res.ok) { showToast('Mensualidad asignada'); loadInvoices(); loadDashboard(); }
+      if (res.ok) { showToast('Mensualidad creada'); loadInvoices(); loadDashboard(); }
     }
 
     async function registerPayment(e) {
@@ -784,41 +822,68 @@
         })
       }).then(r => r.json());
       if (res.receipt_code) {
-        showToast(`Pago ${res.receipt_code} registrado. Nuevo saldo: $${res.invoice.balance.toFixed(2)}`);
+        showToast(`Pago ${res.receipt_code} · Saldo: $${res.invoice.balance.toFixed(2)}`);
         document.getElementById('pay-amount').value = '';
         loadInvoices();
         loadDashboard();
       } else {
-        showToast(res.error || 'Error al registrar pago');
+        showToast(res.error || 'Error');
       }
     }
 
     async function runCollectionsEngine() {
       const res = await fetch('/api/collections/run', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({}) }).then(r => r.json());
-      showToast(`Cobranza ejecutada: ${res.notifications_sent} notificaciones enviadas, ${res.tasks_created} tareas creadas, ${res.duplicates_prevented} duplicados evitados.`);
+      showToast(`WF01: ${res.notifications_sent} notificaciones, ${res.tasks_created} tareas, ${res.duplicates_prevented} duplicados evitados.`);
       loadNotifications();
+      loadEvents();
       loadDashboard();
+    }
+
+    async function simulateEventFailure() {
+      const res = await fetch('/api/events/simulate-failure', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ workflow_target: 'eduflujo-cobranza' }) }).then(r => r.json());
+      showToast(`Evento ${res.event_id} marcado como FAILED para prueba de recuperación.`);
+      loadEvents();
+    }
+
+    async function recoverPendingEvents() {
+      const res = await fetch('/api/events/recover', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({}) }).then(r => r.json());
+      showToast(`Recuperados ${res.recovered_count} eventos pendientes/fallidos.`);
+      loadEvents();
     }
 
     async function loadNotifications() {
       const rows = await fetch('/api/notifications').then(r => r.json());
       document.getElementById('notifications-table').innerHTML = rows.map(n => `
         <tr>
-          <td class="px-3 py-2 font-mono text-xs">#${n.id}</td>
-          <td class="px-3 py-2 font-medium">${n.guardian_name}</td>
-          <td class="px-3 py-2 text-xs">${n.student_name}</td>
-          <td class="px-3 py-2 text-xs">${n.concept}</td>
-          <td class="px-3 py-2 font-bold">$${Number(n.pending_amount).toFixed(2)}</td>
-          <td class="px-3 py-2 text-xs font-mono">${n.rule_code}</td>
-          <td class="px-3 py-2 text-xs">${n.channel}</td>
-          <td class="px-3 py-2 text-xs text-slate-600 max-w-xs">${n.message}</td>
+          <td class="px-3 py-2 font-mono text-slate-400">#${n.id}</td>
+          <td class="px-3 py-2 text-white">${n.guardian_name}</td>
+          <td class="px-3 py-2 text-slate-300">${n.student_name}</td>
+          <td class="px-3 py-2 text-slate-300">${n.concept}</td>
+          <td class="px-3 py-2 font-bold text-white">$${Number(n.pending_amount).toFixed(2)}</td>
+          <td class="px-3 py-2 font-mono text-sky-300">${n.rule_code}</td>
+          <td class="px-3 py-2 text-slate-300">${n.channel}</td>
+          <td class="px-3 py-2 text-slate-300 max-w-xs">${n.message}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadEvents() {
+      const rows = await fetch('/api/events/pending').then(r => r.json());
+      document.getElementById('events-table').innerHTML = rows.map(ev => `
+        <tr>
+          <td class="px-3 py-2 font-mono text-slate-300">${ev.event_id}</td>
+          <td class="px-3 py-2 text-slate-300">${ev.workflow_target}</td>
+          <td class="px-3 py-2 text-slate-300">${ev.event_type}</td>
+          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded font-bold badge-${ev.status}">${ev.status}</span></td>
+          <td class="px-3 py-2">${ev.attempts}</td>
+          <td class="px-3 py-2 text-slate-400">${ev.last_error || 'OK'}</td>
         </tr>
       `).join('');
     }
 
     async function evaluateAllRisks() {
       const res = await fetch('/api/risk/evaluate', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({}) }).then(r => r.json());
-      showToast(`Riesgos evaluados: ${res.evaluated_alerts} estudiantes en alerta amarilla/roja.`);
+      showToast(`Riesgos evaluados: ${res.evaluated_alerts} alertas.`);
       loadDashboard();
       loadAlerts();
     }
@@ -827,22 +892,20 @@
       const rows = await fetch('/api/alerts').then(r => r.json());
       document.getElementById('alerts-table').innerHTML = rows.map(a => `
         <tr>
-          <td class="px-3 py-2 font-mono text-xs">${a.code}</td>
-          <td class="px-3 py-2 font-medium">${a.student_name}</td>
-          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded text-xs font-bold badge-${a.risk_level}">${a.risk_level} (${a.risk_score})</span></td>
-          <td class="px-3 py-2 text-xs">${a.factors.join(' · ')}</td>
-          <td class="px-3 py-2 text-xs">${a.assigned_to}</td>
-          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded text-xs badge-PENDIENTE">${a.status}</span></td>
-          <td class="px-3 py-2">
-            ${a.status !== 'RESUELTA' ? `<button onclick="resolveAlert(${a.id})" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs">Marcar Resuelta</button>` : '✓'}
-          </td>
+          <td class="px-3 py-2 font-mono text-slate-400">${a.code}</td>
+          <td class="px-3 py-2 text-white font-medium">${a.student_name}</td>
+          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded font-bold badge-${a.risk_level}">${a.risk_level} (${a.risk_score})</span></td>
+          <td class="px-3 py-2 text-slate-300">${a.factors.join(' · ')}</td>
+          <td class="px-3 py-2 text-slate-200">${a.assigned_to}</td>
+          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded badge-PENDIENTE">${a.status}</span></td>
+          <td class="px-3 py-2">${a.status !== 'RESUELTA' ? `<button onclick="resolveAlert(${a.id})" class="px-2 py-1 rounded bg-emerald-500 text-slate-950 font-bold">Resolver</button>` : 'Resuelta'}</td>
         </tr>
       `).join('');
     }
 
     async function resolveAlert(id) {
-      await fetch('/api/alerts', { method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id, status: 'RESUELTA', resolution_notes: 'Acuerdo de acompañamiento registrado' }) });
-      showToast('Alerta marcada como resuelta');
+      await fetch('/api/alerts', { method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id, status: 'RESUELTA', resolution_notes: 'Atendido con supervisión humana' }) });
+      showToast('Alerta resuelta');
       loadAlerts();
       loadDashboard();
     }
@@ -851,111 +914,128 @@
       const rows = await fetch('/api/tasks').then(r => r.json());
       document.getElementById('tasks-table').innerHTML = rows.map(t => `
         <tr>
-          <td class="px-3 py-2"><div class="font-mono text-xs">${t.code}</div><div class="font-medium text-xs">${t.title}</div></td>
-          <td class="px-3 py-2 text-xs">${t.student_name} (${t.risk_score} pts)</td>
-          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded text-xs font-bold badge-${t.priority}">${t.priority}</span></td>
-          <td class="px-3 py-2 text-xs">${t.assigned_to}</td>
-          <td class="px-3 py-2 text-xs">${t.due_date}</td>
-          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded text-xs badge-${t.status}">${t.status}</span></td>
-          <td class="px-3 py-2">
-            ${t.status !== 'COMPLETADA' ? `<button onclick="completeTask(${t.id})" class="px-2 py-1 rounded bg-blue-900 text-white text-xs">Completar</button>` : `<span class="text-xs text-slate-500">${t.outcome || 'Completada'}</span>`}
-          </td>
+          <td class="px-3 py-2 text-white font-medium">${t.code} · ${t.title}</td>
+          <td class="px-3 py-2 text-slate-300">${t.student_name}</td>
+          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded font-bold badge-${t.priority}">${t.priority}</span></td>
+          <td class="px-3 py-2 text-slate-300">${t.assigned_to}</td>
+          <td class="px-3 py-2 text-slate-300">${t.due_date}</td>
+          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded badge-${t.status}">${t.status}</span></td>
+          <td class="px-3 py-2">${t.status !== 'COMPLETADA' ? `<button onclick="completeTask(${t.id})" class="px-2 py-1 rounded bg-blue-700 text-white font-semibold">Completar</button>` : (t.outcome || 'Completada')}</td>
         </tr>
       `).join('');
     }
 
     async function completeTask(id) {
-      await fetch('/api/tasks', { method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id, status: 'COMPLETADA', outcome: 'Contacto realizado y acuerdo documentado' }) });
-      showToast('Tarea de seguimiento completada');
+      await fetch('/api/tasks', { method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id, status: 'COMPLETADA', outcome: 'Seguimiento registrado' }) });
+      showToast('Tarea completada');
       loadTasks();
       loadDashboard();
     }
 
     async function runFollowupCheck() {
       const res = await fetch('/api/tasks/overdue-followups', { method: 'POST' }).then(r => r.json());
-      showToast(`Seguimiento verificado: ${res.open_tasks_count} tareas activas priorizadas por riesgo.`);
+      showToast(`WF05: ${res.open_tasks_count} tareas abiertas revisadas.`);
       loadTasks();
     }
 
     async function loadIncentives() {
       const data = await fetch('/api/incentives').then(r => r.json());
-      document.getElementById('incentives-leaderboard').innerHTML = data.leaderboard.map((g, idx) => `
-        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between">
-          <div>
-            <p class="text-xs font-bold text-slate-900">#${idx+1} ${g.full_name}</p>
-            <p class="text-[11px] text-slate-500">Racha: ${g.consecutive_on_time} pagos · ${g.recognition_tier}</p>
-          </div>
-          <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs">${g.points} pts</span>
+      document.getElementById('incentives-leaderboard').innerHTML = data.leaderboard.map((g, i) => `
+        <div class="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
+          <div><p class="font-bold text-white">#${i+1} ${g.full_name}</p><p class="text-slate-400">Racha: ${g.consecutive_on_time} · ${g.recognition_tier}</p></div>
+          <span class="px-2.5 py-1 rounded bg-emerald-950 text-emerald-300 font-bold">${g.points} pts</span>
         </div>
       `).join('');
-
       document.getElementById('incentives-table').innerHTML = data.history.map(i => `
         <tr>
-          <td class="px-3 py-2 font-medium">${i.guardian_name}</td>
-          <td class="px-3 py-2 font-bold text-emerald-700">+${i.points_awarded}</td>
-          <td class="px-3 py-2 text-xs">${i.category}</td>
-          <td class="px-3 py-2 text-xs">${i.benefit_name}</td>
-          <td class="px-3 py-2">
-            <span class="px-2 py-0.5 rounded text-xs badge-${i.approval_status}">${i.approval_status}</span>
-            ${i.approval_status === 'PENDIENTE_APROBACION' ? `<button onclick="approveIncentive(${i.id})" class="ml-1 px-2 py-0.5 rounded bg-emerald-600 text-white text-xs">Aprobar</button>` : ''}
-          </td>
+          <td class="px-3 py-2 text-white">${i.guardian_name}</td>
+          <td class="px-3 py-2 text-emerald-400 font-bold">+${i.points_awarded}</td>
+          <td class="px-3 py-2 text-slate-300">${i.category}</td>
+          <td class="px-3 py-2 text-slate-300">${i.benefit_name}</td>
+          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded badge-${i.approval_status}">${i.approval_status}</span> ${i.approval_status === 'PENDIENTE_APROBACION' ? `<button onclick="approveIncentive(${i.id})" class="ml-1 px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-bold">Aprobar</button>` : ''}</td>
         </tr>
       `).join('');
     }
 
     async function approveIncentive(id) {
       await fetch('/api/incentives', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id, approval_status: 'OTORGADO' }) });
-      showToast('Beneficio institucional aprobado por Dirección');
+      showToast('Beneficio aprobado');
       loadIncentives();
     }
 
     async function loadReports() {
-      const [rep, audit] = await Promise.all([
+      const [rep, audit, interviews] = await Promise.all([
         fetch('/api/reports/liquidity').then(r => r.json()),
-        fetch('/api/audit').then(r => r.json())
+        fetch('/api/audit').then(r => r.json()),
+        fetch('/api/interviews').then(r => r.json())
       ]);
       document.getElementById('liquidity-summary').innerHTML = `
-        <div class="p-4 rounded-xl bg-slate-50 border"><p class="text-xs text-slate-500">Proyectado Total</p><p class="text-lg font-bold">$${rep.projected_income}</p></div>
-        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200"><p class="text-xs text-emerald-700">Recaudado Efectivo</p><p class="text-lg font-bold text-emerald-800">$${rep.collected_income}</p></div>
-        <div class="p-4 rounded-xl bg-red-50 border border-red-200"><p class="text-xs text-red-700">Cartera Vencida</p><p class="text-lg font-bold text-red-800">$${rep.overdue_portfolio}</p></div>
-        <div class="p-4 rounded-xl bg-blue-50 border border-blue-200"><p class="text-xs text-blue-700">Tasa Recuperación</p><p class="text-lg font-bold text-blue-900">${rep.recovery_rate}%</p></div>
+        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800"><span class="text-xs text-slate-400">Proyectado</span><div class="text-lg font-bold text-white">$${rep.projected_income}</div></div>
+        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800"><span class="text-xs text-slate-400">Cobrado</span><div class="text-lg font-bold text-emerald-400">$${rep.collected_income}</div></div>
+        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800"><span class="text-xs text-slate-400">Vencido</span><div class="text-lg font-bold text-rose-400">$${rep.overdue_portfolio}</div></div>
+        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800"><span class="text-xs text-slate-400">Recuperación</span><div class="text-lg font-bold text-sky-400">${rep.recovery_rate}%</div></div>
       `;
       document.getElementById('audit-table').innerHTML = audit.map(l => `
         <tr>
-          <td class="px-3 py-2 font-mono">${l.created_at}</td>
-          <td class="px-3 py-2 font-semibold">${l.actor}</td>
-          <td class="px-3 py-2">${l.action}</td>
-          <td class="px-3 py-2">${l.entity}</td>
-          <td class="px-3 py-2 text-slate-600">${l.details}</td>
+          <td class="px-3 py-2 font-mono text-slate-400">${l.created_at}</td>
+          <td class="px-3 py-2 text-white">${l.actor}</td>
+          <td class="px-3 py-2 text-sky-300">${l.action}</td>
+          <td class="px-3 py-2 text-slate-300">${l.entity}</td>
+          <td class="px-3 py-2 text-slate-400">${l.details}</td>
         </tr>
+      `).join('');
+      document.getElementById('interviews-list').innerHTML = interviews.map(iv => `
+        <div class="p-3 rounded-lg bg-slate-950 border border-slate-800">
+          <div class="font-bold text-white">${iv.institution} — ${iv.role_title} (${iv.interview_date}) [${iv.evidence_type}]</div>
+          <div class="text-slate-300 mt-1">Problema: ${iv.identified_problem} · Método: ${iv.current_method} · Tiempo: ${iv.time_spent} · Necesidad: ${iv.priority_need}</div>
+        </div>
       `).join('');
     }
 
     async function generateLiquidityReport() {
       await fetch('/api/reports/liquidity', { method: 'POST' });
-      showToast('Reporte ejecutivo de liquidez registrado en bitácora.');
+      showToast('Reporte de liquidez generado');
       loadReports();
+    }
+
+    async function saveInterview(e) {
+      e.preventDefault();
+      const res = await fetch('/api/interviews', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({
+          institution: document.getElementById('int-inst').value,
+          role_title: document.getElementById('int-role').value,
+          interview_date: document.getElementById('int-date').value,
+          identified_problem: document.getElementById('int-prob').value,
+          current_method: document.getElementById('int-method').value,
+          time_spent: document.getElementById('int-time').value,
+          delay_frequency: document.getElementById('int-freq').value,
+          main_difficulties: document.getElementById('int-diff').value,
+          priority_need: document.getElementById('int-need').value,
+          observations: document.getElementById('int-obs').value,
+          anonymized_consent: true
+        })
+      });
+      if (res.ok) { e.target.reset(); showToast('Entrevista registrada'); loadReports(); }
     }
 
     async function loadRules() {
       const rules = await fetch('/api/rules').then(r => r.json());
       document.getElementById('rules-form').innerHTML = rules.map(r => `
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-2 items-center border-b border-slate-100 pb-2">
-          <label class="text-xs font-semibold text-slate-700 md:col-span-2">${r.description} <span class="text-slate-400 font-mono">(${r.key})</span></label>
-          <input name="${r.key}" value="${r.value}" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm" />
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2 items-center border-b border-slate-800 pb-2">
+          <label class="text-xs text-slate-300 md:col-span-2">${r.description} <span class="font-mono text-slate-500">(${r.key})</span></label>
+          <input name="${r.key}" value="${r.value}" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white" />
         </div>
-      `).join('') + `<button type="submit" class="px-4 py-2 rounded-lg bg-blue-900 text-white text-sm font-semibold">Guardar Configuración</button>`;
+      `).join('') + `<button type="submit" class="px-4 py-2 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold">Guardar Reglas</button>`;
     }
 
     async function saveRules(e) {
       e.preventDefault();
-      const fd = new FormData(e.target);
-      const payload = Object.fromEntries(fd.entries());
+      const payload = Object.fromEntries(new FormData(e.target).entries());
       await fetch('/api/rules', { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
-      showToast('Reglas actualizadas');
+      showToast('Reglas guardadas');
     }
 
-    // MODO DEMO
     function openDemoModal() { document.getElementById('demo-modal').classList.remove('hidden'); }
     function closeDemoModal() { document.getElementById('demo-modal').classList.add('hidden'); }
 
@@ -977,7 +1057,7 @@
       loadDashboard();
     }
 
-    // Init
+    calcSimulator();
     initSelectors().then(() => loadDashboard());
   </script>
 </body>

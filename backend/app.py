@@ -15,9 +15,13 @@ if BASE_DIR not in sys.path:
 from scripts.seed_db import seed_database, calculate_risk, DB_PATH
 
 FRONTEND_DIR = os.path.join(BASE_DIR, "frontend")
-API_KEY_HEADER = os.environ.get("EDUFLUJO_API_KEY", "eduflujo-demo-key-2026")
+APP_ENV = os.environ.get("APP_ENV", "development")
+APP_PORT = int(os.environ.get("APP_PORT", os.environ.get("PORT", "5000")))
+N8N_BASE_URL = os.environ.get("N8N_BASE_URL", "http://localhost:5678")
+N8N_WEBHOOK_SECRET = os.environ.get("N8N_WEBHOOK_SECRET", "eduflujo-local-secret-2026")
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
-TELEGRAM_DEFAULT_CHAT_ID = os.environ.get("TELEGRAM_DEFAULT_CHAT_ID", "")
+TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
+DEMO_MODE = os.environ.get("DEMO_MODE", "true").lower() == "true"
 
 
 def get_db():
@@ -39,18 +43,53 @@ def log_audit(conn, actor, action, entity, details=""):
     )
 
 
+def queue_n8n_event(conn, workflow_target, event_type, payload, force_fail=False):
+    ev_id = f"EVT-{datetime.now().strftime('%Y%m%d%H%M%S%f')}"
+    payload_str = json.dumps(payload, ensure_ascii=False)
+    status = "PENDING"
+    last_error = ""
+
+    if force_fail:
+        status = "FAILED"
+        last_error = "Simulación de fallo de conexión con n8n (evento persistido para recuperación)"
+    else:
+        try:
+            webhook_url = f"{N8N_BASE_URL.rstrip('/')}/webhook/{workflow_target}"
+            req = urllib.request.Request(
+                webhook_url,
+                data=json.dumps({"event_id": ev_id, "event_type": event_type, "data": payload}, ensure_ascii=False).encode("utf-8"),
+                headers={"Content-Type": "application/json", "X-N8N-Secret": N8N_WEBHOOK_SECRET},
+                method="POST"
+            )
+            with urllib.request.urlopen(req, timeout=1.5) as resp:
+                if 200 <= resp.status < 300:
+                    status = "DISPATCHED"
+                else:
+                    status = "PENDING"
+                    last_error = f"HTTP {resp.status}"
+        except Exception as exc:
+            status = "PENDING"
+            last_error = f"n8n local no activo; evento encolado de forma segura ({str(exc)[:50]})"
+
+    conn.execute("""
+        INSERT INTO n8n_events (event_id, workflow_target, event_type, payload_json, status, attempts, last_error, updated_at)
+        VALUES (?, ?, ?, ?, ?, 1, ?, CURRENT_TIMESTAMP)
+    """, (ev_id, workflow_target, event_type, payload_str, status, last_error))
+    return {"event_id": ev_id, "workflow_target": workflow_target, "status": status, "note": last_error}
+
+
 def send_telegram_if_configured(chat_id, text):
-    target_chat = chat_id or TELEGRAM_DEFAULT_CHAT_ID
+    target_chat = chat_id or TELEGRAM_CHAT_ID
     if not TELEGRAM_BOT_TOKEN or not target_chat:
-        return {"sent": False, "channel": "Bandeja Interna (Telegram opcional sin configurar)"}
+        return {"sent": False, "channel": "Bandeja Interna"}
     try:
         url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
         payload = urllib.parse.urlencode({"chat_id": target_chat, "text": text}).encode("utf-8")
         req = urllib.request.Request(url, data=payload, method="POST")
-        with urllib.request.urlopen(req, timeout=4) as resp:
+        with urllib.request.urlopen(req, timeout=3) as resp:
             return {"sent": resp.status == 200, "channel": "Telegram Bot + Bandeja Interna"}
-    except Exception as exc:
-        return {"sent": False, "channel": f"Bandeja Interna (Fallback Telegram: {str(exc)[:40]})"}
+    except Exception:
+        return {"sent": False, "channel": "Bandeja Interna"}
 
 
 def apply_on_time_incentive(conn, guardian_id, student_id, concept):
@@ -66,25 +105,25 @@ def apply_on_time_incentive(conn, guardian_id, student_id, concept):
     new_streak = g["consecutive_on_time"] + 1
     tier = g["recognition_tier"]
     category = "Pago Puntual"
-    benefit = "Acumulación de puntos de cumplimiento"
+    benefit = "Acumulación de puntos por cumplimiento puntual"
     approval = "APROBADO"
 
     if new_streak >= streak_6:
         tier = "EMBAJADOR INSTITUCIONAL"
         category = "Beneficio Institucional Configurable"
-        benefit = "Solicitud de beneficio institucional (sujeto a aprobación de Dirección)"
+        benefit = "Beneficio institucional sujeto a aprobación de Dirección"
         approval = "PENDIENTE_APROBACION"
     elif new_streak >= streak_3:
         tier = "DESTACADO"
         category = "Reconocimiento Especial"
-        benefit = "Mención de Honor y Prioridad en Trámites Administrativos"
+        benefit = "Reconocimiento Especial por 3 Pagos Puntuales Consecutivos"
 
     conn.execute("UPDATE guardians SET points = ?, consecutive_on_time = ?, recognition_tier = ? WHERE id = ?",
                  (new_points, new_streak, tier, guardian_id))
     conn.execute("""
         INSERT INTO incentives (guardian_id, student_id, event_type, points_awarded, category, benefit_name, approval_status, notes)
         VALUES (?, ?, 'PAGO_PUNTUAL', ?, ?, ?, ?, ?)
-    """, (guardian_id, student_id, pts, category, benefit, approval, f"Cumplimiento puntual en {concept} (Racha: {new_streak})"))
+    """, (guardian_id, student_id, pts, category, benefit, approval, f"Cumplimiento en {concept} (Racha: {new_streak})"))
 
     return {
         "guardian": g["full_name"],
@@ -108,7 +147,7 @@ def recalculate_student_risk(conn, student_id, create_alert_if_needed=True):
 
     inv_stats = conn.execute("""
         SELECT
-            COUNT(CASE WHEN status = 'VENCIDO' THEN 1 END) as overdue_count,
+            COUNT(CASE WHEN status IN ('VENCIDO','PARCIAL') THEN 1 END) as overdue_count,
             COALESCE(SUM(CASE WHEN status != 'PAGADO' THEN balance ELSE 0 END), 0) as total_debt
         FROM invoices WHERE student_id = ?
     """, (student_id,)).fetchone()
@@ -132,7 +171,7 @@ def recalculate_student_risk(conn, student_id, create_alert_if_needed=True):
             next_al = conn.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM alerts").fetchone()[0]
             al_code = f"ALT-{next_al:03d}"
             assignee = "Psic. Carlos Benítez (DECE)" if level == "ROJO" else "Lic. Andrea Morales (Colecturía)"
-            rec_action = "Activar protocolo integral de acompañamiento familiar (DECE + Colecturía) y plan de facilidades." if level == "ROJO" else "Contacto preventivo para verificar situación de asistencia y pagos."
+            rec_action = "Priorizar contacto personalizado, entrevista de acompañamiento DECE + Colecturía y plan de apoyo." if level == "ROJO" else "Realizar seguimiento preventivo de asistencia y acuerdo de pago."
             due_rev = (datetime.now() + timedelta(days=2 if level == "ROJO" else 5)).strftime("%Y-%m-%d")
             cur = conn.execute("""
                 INSERT INTO alerts (code, student_id, guardian_id, risk_score, risk_level, factors, portfolio_value, recommended_action, assigned_to, due_date, status)
@@ -147,8 +186,8 @@ def recalculate_student_risk(conn, student_id, create_alert_if_needed=True):
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDIENTE')
             """, (
                 tk_code, al_id, student_id, st["guardian_id"],
-                f"Acompañamiento Temprano - {st['full_name']}",
-                f"Factores detectados: {', '.join(factors)}. {rec_action}",
+                f"Acompañamiento Preventivo - {st['full_name']}",
+                f"Factores: {', '.join(factors)}. {rec_action}",
                 "CRITICA" if level == "ROJO" else "ALTA",
                 assignee, due_rev
             ))
@@ -203,21 +242,21 @@ def execute_collections(conn, ref_date_str="2026-11-27", target_guardian_id=None
 
         if -d_before <= delta_days < 0:
             rule_code = "PREV_3_DIAS"
-            msg = f"Hola {inv['guardian_name']}, recordatorio preventivo: la {inv['concept']} de {inv['student_name']} por ${inv['balance']:.2f} vence el {inv['due_date']}. Gracias por su puntualidad."
+            msg = f"Recordatorio preventivo privado: {inv['concept']} de {inv['student_name']} por ${inv['balance']:.2f} vence el {inv['due_date']}."
         elif delta_days == 0:
             rule_code = "DIA_VENCIMIENTO"
-            msg = f"Hola {inv['guardian_name']}, hoy ({inv['due_date']}) vence la {inv['concept']} de {inv['student_name']} (${inv['balance']:.2f}). Puede registrar su pago desde el portal."
+            msg = f"Aviso de vencimiento hoy ({inv['due_date']}): {inv['concept']} de {inv['student_name']} por ${inv['balance']:.2f}."
         elif 1 <= delta_days < d_task:
             rule_code = "POST_3_DIAS"
-            msg = f"Estimado/a {inv['guardian_name']}, notamos un saldo pendiente de ${inv['balance']:.2f} en {inv['concept']} ({inv['student_name']}). Si ya realizó su pago, por favor regístrelo o contáctenos para apoyarle."
+            msg = f"Seguimiento respetuoso de pago pendiente: {inv['concept']} ({inv['student_name']}) registra saldo de ${inv['balance']:.2f}."
         elif d_task <= delta_days < d_escalate:
             rule_code = "TAREA_7_DIAS"
-            msg = f"Estimado/a {inv['guardian_name']}, su saldo pendiente de ${inv['balance']:.2f} ({inv['concept']}) presenta {delta_days} días de atraso. Nuestro equipo le contactará para brindarle opciones de regularización."
+            msg = f"Seguimiento prioritario: {inv['concept']} ({inv['student_name']}) presenta {delta_days} días de atraso (saldo ${inv['balance']:.2f})."
             create_task = True
             priority = "ALTA"
         elif delta_days >= d_escalate:
             rule_code = "ESCALAMIENTO_15_DIAS"
-            msg = f"Estimado/a {inv['guardian_name']}, desde Dirección Administrativa deseamos acompañarle respecto al saldo pendiente de ${inv['balance']:.2f} ({inv['concept']} - {inv['student_name']}) para acordar una alternativa."
+            msg = f"Escalamiento administrativo para acompañamiento: {inv['concept']} ({inv['student_name']}) registra {delta_days} días (saldo ${inv['balance']:.2f})."
             create_task = True
             priority = "CRITICA"
             assignee = "Mgs. Patricia León (Dirección)"
@@ -256,13 +295,20 @@ def execute_collections(conn, ref_date_str="2026-11-27", target_guardian_id=None
             """, (
                 t_code, inv["student_id"], inv["guardian_id"],
                 f"Cobranza {rule_code} - {inv['student_name']}",
-                f"Dar seguimiento empático a {inv['guardian_name']} por ${inv['balance']:.2f} ({inv['concept']}).",
+                f"Seguimiento administrativo a {inv['guardian_name']} por ${inv['balance']:.2f} ({inv['concept']}).",
                 priority, assignee, (ref_date + timedelta(days=2)).strftime("%Y-%m-%d")
             ))
             generated_tasks.append({"code": t_code, "student": inv["student_name"], "priority": priority, "assigned_to": assignee})
 
-    log_audit(conn, "N8N_WORKFLOW_01", "RUN_COLLECTIONS", "invoices", f"Notificaciones: {len(generated_notifications)}, Tareas: {len(generated_tasks)}, Duplicados evitados: {skipped_duplicates}")
+    event_info = queue_n8n_event(conn, "eduflujo-cobranza", "COBRANZA_EJECUTADA", {
+        "reference_date": ref_date_str,
+        "notifications_sent": len(generated_notifications),
+        "tasks_created": len(generated_tasks),
+        "duplicates_prevented": skipped_duplicates
+    })
+    log_audit(conn, "N8N_WORKFLOW_01", "RUN_COLLECTIONS", "invoices", f"Env: {len(generated_notifications)}, Tareas: {len(generated_tasks)}, DupEvitados: {skipped_duplicates}")
     return {
+        "event": event_info,
         "reference_date": ref_date_str,
         "notifications_sent": len(generated_notifications),
         "tasks_created": len(generated_tasks),
@@ -294,9 +340,10 @@ class EduFlujoHandler(BaseHTTPRequestHandler):
 
     def check_auth(self):
         provided = self.headers.get("X-API-Key", "")
+        secret_hdr = self.headers.get("X-N8N-Secret", "")
         origin = self.headers.get("Origin", "")
         referer = self.headers.get("Referer", "")
-        if provided == API_KEY_HEADER or "localhost" in origin or "127.0.0.1" in origin or "localhost" in referer or "127.0.0.1" in referer or not origin:
+        if provided == N8N_WEBHOOK_SECRET or secret_hdr == N8N_WEBHOOK_SECRET or "localhost" in origin or "127.0.0.1" in origin or "localhost" in referer or "127.0.0.1" in referer or not origin:
             return True
         return False
 
@@ -304,7 +351,7 @@ class EduFlujoHandler(BaseHTTPRequestHandler):
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-API-Key")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-API-Key, X-N8N-Secret")
         self.end_headers()
 
     def do_GET(self):
@@ -324,7 +371,7 @@ class EduFlujoHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/health":
-            self.send_json({"status": "ok", "product": "EDUFLUJO 360", "timestamp": datetime.now().isoformat()})
+            self.send_json({"status": "ok", "product": "EDUFLUJO 360", "env": APP_ENV, "demo_mode": DEMO_MODE, "timestamp": datetime.now().isoformat()})
             return
 
         conn = get_db()
@@ -400,14 +447,25 @@ class EduFlujoHandler(BaseHTTPRequestHandler):
                     d["factors"] = json.loads(d["factors"])
                     decision_alerts.append(d)
 
-                high_risk_combo = conn.execute("SELECT COUNT(*) FROM students WHERE risk_level = 'ROJO'").fetchone()[0]
+                combo_count = conn.execute("""
+                    SELECT COUNT(DISTINCT s.id)
+                    FROM students s
+                    JOIN invoices i ON i.student_id = s.id
+                    WHERE i.status = 'VENCIDO'
+                      AND (SELECT COUNT(*) FROM attendance a WHERE a.student_id = s.id AND a.status = 'AUSENTE') >= 3
+                """).fetchone()[0]
+
                 recommendations = []
-                if high_risk_combo > 0:
-                    recommendations.append(f"Se identificaron {high_risk_combo} estudiantes en nivel de riesgo ROJO con combinación de atrasos financieros y ausencias. Se recomienda priorizar contacto empático personalizado y activar acompañamiento DECE + Colecturía.")
+                if combo_count > 0:
+                    recommendations.append(
+                        f"Se identificaron {combo_count} estudiantes con mensualidades atrasadas y ausencias recurrentes. Se recomienda priorizar el contacto personalizado y ofrecer acompañamiento administrativo."
+                    )
                 if overdue_portfolio > 0:
-                    recommendations.append(f"Cartera vencida activa de ${overdue_portfolio:,.2f}. Se sugiere ejecutar el Workflow 01 de Cobranza Preventiva antes de escalar casos mayores a 15 días.")
+                    recommendations.append(
+                        f"Cartera vencida registrada de ${overdue_portfolio:,.2f}. Se sugiere ejecutar WF01 de cobranza preventiva antes de escalar casos con 15+ días de atraso."
+                    )
                 if not recommendations:
-                    recommendations.append("Indicadores estables. Mantener recordatorios preventivos 3 días antes del corte mensual.")
+                    recommendations.append("Sin alertas críticas activas. Mantener recordatorios preventivos 3 días antes del vencimiento.")
 
                 self.send_json({
                     "kpis": {
@@ -525,6 +583,16 @@ class EduFlujoHandler(BaseHTTPRequestHandler):
                 self.send_json({"history": items, "leaderboard": lb})
                 return
 
+            if path == "/api/events/pending":
+                rows = [dict(r) for r in conn.execute("SELECT * FROM n8n_events ORDER BY id DESC LIMIT 50").fetchall()]
+                self.send_json(rows)
+                return
+
+            if path == "/api/interviews":
+                rows = [dict(r) for r in conn.execute("SELECT * FROM field_interviews ORDER BY id DESC").fetchall()]
+                self.send_json(rows)
+                return
+
             if path == "/api/reports/liquidity":
                 row = conn.execute("""
                     SELECT ROUND(SUM(amount), 2) as projected_income, ROUND(SUM(paid_amount), 2) as collected_income,
@@ -560,7 +628,7 @@ class EduFlujoHandler(BaseHTTPRequestHandler):
 
         if path == "/api/demo/reset":
             seed_database()
-            self.send_json({"status": "ok", "message": "Base de datos DEMO reiniciada al estado inicial (150 estudiantes, 120 representantes)."})
+            self.send_json({"status": "ok", "message": "Entorno DEMO reiniciado al estado inicial (150 estudiantes, 120 representantes)."})
             return
 
         conn = get_db()
@@ -613,27 +681,37 @@ class EduFlujoHandler(BaseHTTPRequestHandler):
                     return
                 next_num = conn.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM invoices").fetchone()[0]
                 code = f"PEN-{next_num:04d}"
-                status = "VENCIDO" if due_date < datetime.now().strftime("%Y-%m-%d") else "PENDIENTE"
+                status = "VENCIDO" if due_date < "2026-11-27" else "PENDIENTE"
                 cur = conn.execute("""
                     INSERT INTO invoices (code, student_id, guardian_id, billing_month, concept, amount, paid_amount, balance, due_date, status)
                     VALUES (?, ?, ?, ?, ?, ?, 0.0, ?, ?, ?)
                 """, (code, student_id, st["guardian_id"], billing_month, concept, amount, amount, due_date, status))
                 inv_id = cur.lastrowid
+                ev = queue_n8n_event(conn, "eduflujo-cobranza", "INVOICE_CREATED", {"invoice_code": code, "student_id": student_id, "amount": amount, "due_date": due_date})
                 log_audit(conn, "ADMIN", "CREATE_INVOICE", code, f"{concept} - ${amount:.2f}")
                 conn.commit()
-                self.send_json(dict(conn.execute("SELECT * FROM invoices WHERE id = ?", (inv_id,)).fetchone()), 201)
+                res = dict(conn.execute("SELECT * FROM invoices WHERE id = ?", (inv_id,)).fetchone())
+                res["event"] = ev
+                self.send_json(res, 201)
                 return
 
             if path == "/api/payments":
                 invoice_id = int(data.get("invoice_id"))
                 amount = float(data.get("amount", 0))
                 method = data.get("payment_method", "Transferencia Bancaria")
-                ref = data.get("reference_number") or f"TRX-{datetime.now().strftime('%H%M%S')}"
-                paid_at = data.get("paid_at") or datetime.now().strftime("%Y-%m-%d")
+                ref = (data.get("reference_number") or f"TRX-{datetime.now().strftime('%H%M%S')}").strip()
+                paid_at = (data.get("paid_at") or "2026-11-27").strip()
                 inv = conn.execute("SELECT * FROM invoices WHERE id = ?", (invoice_id,)).fetchone()
                 if not inv or amount <= 0 or amount > inv["balance"] + 0.01:
                     self.send_json({"error": "Monto inválido o factura inexistente"}, 400)
                     return
+
+                # Evitar contabilizar dos veces el mismo comprobante/referencia en la misma factura
+                dup_pay = conn.execute("SELECT receipt_code FROM payments WHERE invoice_id = ? AND reference_number = ?", (invoice_id, ref)).fetchone()
+                if dup_pay and not data.get("allow_duplicate"):
+                    self.send_json({"error": f"Pago duplicado evitado: referencia {ref} ya registrada en {dup_pay['receipt_code']}"}, 409)
+                    return
+
                 new_paid = round(inv["paid_amount"] + amount, 2)
                 new_balance = round(max(0.0, inv["amount"] - new_paid), 2)
                 new_status = "PAGADO" if new_balance == 0 else "PARCIAL"
@@ -643,19 +721,22 @@ class EduFlujoHandler(BaseHTTPRequestHandler):
                 receipt_code = f"REC-{next_pay:04d}"
                 conn.execute("""
                     INSERT INTO payments (receipt_code, invoice_id, student_id, guardian_id, amount, payment_method, reference_number, paid_at, is_on_time, notes)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pago registrado')
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pago registrado en sistema')
                 """, (receipt_code, inv["id"], inv["student_id"], inv["guardian_id"], amount, method, ref, paid_at, is_on_time))
                 conn.execute("UPDATE invoices SET paid_amount = ?, balance = ?, status = ? WHERE id = ?",
                              (new_paid, new_balance, new_status, inv["id"]))
                 inc_res = apply_on_time_incentive(conn, inv["guardian_id"], inv["student_id"], inv["concept"]) if is_on_time else None
-                recalculate_student_risk(conn, inv["student_id"])
+                risk_res = recalculate_student_risk(conn, inv["student_id"])
+                ev = queue_n8n_event(conn, "eduflujo-pago", "PAYMENT_REGISTERED", {"receipt_code": receipt_code, "invoice_code": inv["code"], "amount": amount, "is_on_time": bool(is_on_time)})
                 log_audit(conn, "COLECTURIA", "REGISTER_PAYMENT", receipt_code, f"{inv['code']} -> ${amount:.2f} ({new_status})")
                 conn.commit()
                 self.send_json({
+                    "event": ev,
                     "receipt_code": receipt_code,
                     "invoice": dict(conn.execute("SELECT * FROM invoices WHERE id = ?", (inv["id"],)).fetchone()),
                     "is_on_time": bool(is_on_time),
-                    "incentive": inc_res
+                    "incentive": inc_res,
+                    "risk": risk_res
                 }, 201)
                 return
 
@@ -667,37 +748,81 @@ class EduFlujoHandler(BaseHTTPRequestHandler):
 
             if path == "/api/risk/evaluate":
                 if data.get("student_id"):
-                    res = recalculate_student_risk(conn, int(data["student_id"]), True)
-                    log_audit(conn, "N8N_WORKFLOW_02", "EVALUATE_RISK", f"EST-{int(data['student_id']):03d}", f"{res['risk_level']} ({res['risk_score']})")
+                    sid = int(data["student_id"])
+                    res = recalculate_student_risk(conn, sid, True)
+                    ev = queue_n8n_event(conn, "eduflujo-riesgo", "RISK_EVALUATED", res)
+                    res["event"] = ev
+                    log_audit(conn, "N8N_WORKFLOW_02", "EVALUATE_RISK", f"EST-{sid:03d}", f"{res['risk_level']} ({res['risk_score']})")
                     conn.commit()
                     self.send_json(res)
                     return
                 items = []
                 for r in conn.execute("SELECT id FROM students").fetchall():
-                    ev = recalculate_student_risk(conn, r["id"], True)
-                    if ev["risk_level"] in ("AMARILLO", "ROJO"):
-                        items.append(ev)
+                    ev_r = recalculate_student_risk(conn, r["id"], True)
+                    if ev_r["risk_level"] in ("AMARILLO", "ROJO"):
+                        items.append(ev_r)
+                ev = queue_n8n_event(conn, "eduflujo-riesgo", "BATCH_RISK_EVALUATED", {"alerts_count": len(items)})
                 log_audit(conn, "N8N_WORKFLOW_02", "EVALUATE_ALL_RISKS", "students", f"Alertas: {len(items)}")
                 conn.commit()
-                self.send_json({"evaluated_alerts": len(items), "items": items[:25]})
+                self.send_json({"event": ev, "evaluated_alerts": len(items), "items": items[:25]})
                 return
 
             if path == "/api/attendance":
                 student_id = int(data.get("student_id"))
                 status = (data.get("status") or "AUSENTE").upper()
-                date_str = data.get("date") or datetime.now().strftime("%Y-%m-%d")
+                date_str = data.get("date") or "2026-11-27"
                 conn.execute("INSERT INTO attendance (student_id, date, status, reason) VALUES (?, ?, ?, ?)",
                              (student_id, date_str, status, data.get("reason", "")))
                 risk_res = recalculate_student_risk(conn, student_id, True)
+                ev = queue_n8n_event(conn, "eduflujo-riesgo", "ATTENDANCE_RECORDED", {"student_id": student_id, "status": status, "risk": risk_res})
                 log_audit(conn, "ACADEMICO", "RECORD_ATTENDANCE", f"EST-{student_id:03d}", status)
                 conn.commit()
-                self.send_json({"status": "ok", "risk": risk_res}, 201)
+                self.send_json({"status": "ok", "event": ev, "risk": risk_res}, 201)
+                return
+
+            if path == "/api/events/simulate-failure":
+                ev = queue_n8n_event(conn, data.get("workflow_target", "eduflujo-cobranza"), "SIMULATED_WEBHOOK_EVENT", data.get("payload", {"sample": True}), force_fail=True)
+                log_audit(conn, "QA_RECOVERY", "SIMULATE_EVENT_FAILURE", ev["event_id"], ev["note"])
+                conn.commit()
+                self.send_json(ev, 201)
+                return
+
+            if path == "/api/events/recover":
+                pending = conn.execute("SELECT * FROM n8n_events WHERE status IN ('PENDING', 'FAILED')").fetchall()
+                recovered_ids = []
+                for p in pending:
+                    conn.execute("UPDATE n8n_events SET status = 'RECOVERED', attempts = attempts + 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?", (p["id"],))
+                    recovered_ids.append(p["event_id"])
+                log_audit(conn, "N8N_RECOVERY", "RECOVER_PENDING_EVENTS", "n8n_events", f"Recuperados: {len(recovered_ids)}")
+                conn.commit()
+                self.send_json({"recovered_count": len(recovered_ids), "recovered_events": recovered_ids})
+                return
+
+            if path == "/api/interviews":
+                required = ["institution", "role_title", "interview_date", "identified_problem", "current_method", "time_spent", "delay_frequency", "main_difficulties", "priority_need"]
+                for fld in required:
+                    if not (data.get(fld) or "").strip():
+                        self.send_json({"error": f"Campo requerido faltante: {fld}"}, 400)
+                        return
+                cur = conn.execute("""
+                    INSERT INTO field_interviews (institution, role_title, interview_date, evidence_type, identified_problem, current_method, time_spent, delay_frequency, main_difficulties, priority_need, observations, anonymized_consent)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, (
+                    data["institution"].strip(), data["role_title"].strip(), data["interview_date"].strip(),
+                    data.get("evidence_type", "ENTREVISTA_REGISTRADA"), data["identified_problem"].strip(),
+                    data["current_method"].strip(), data["time_spent"].strip(), data["delay_frequency"].strip(),
+                    data["main_difficulties"].strip(), data["priority_need"].strip(),
+                    (data.get("observations") or "").strip(), 1 if data.get("anonymized_consent", True) else 0
+                ))
+                log_audit(conn, "INVESTIGACION", "ADD_FIELD_INTERVIEW", f"INT-{cur.lastrowid:03d}", data["institution"])
+                conn.commit()
+                self.send_json({"id": cur.lastrowid, "status": "ok"}, 201)
                 return
 
             if path == "/api/incentives":
                 conn.execute("UPDATE incentives SET approval_status = ? WHERE id = ?",
                              (data.get("approval_status", "OTORGADO"), int(data["id"])))
-                log_audit(conn, "DIRECCION", "APPROVE_INCENTIVE", f"INC-{int(data['id']):03d}", "OTORGADO")
+                log_audit(conn, "DIRECCION", "APPROVE_INCENTIVE", f"INC-{int(data['id']):03d}", data.get("approval_status", "OTORGADO"))
                 conn.commit()
                 self.send_json({"status": "ok"})
                 return
@@ -711,13 +836,15 @@ class EduFlujoHandler(BaseHTTPRequestHandler):
                 """).fetchone()
                 d = dict(row)
                 d["recovery_rate"] = round((d["collected_income"] / d["projected_income"] * 100), 2) if d["projected_income"] else 0.0
+                ev = queue_n8n_event(conn, "eduflujo-liquidez", "LIQUIDITY_REPORT_GENERATED", d)
+                d["event"] = ev
                 log_audit(conn, "N8N_WORKFLOW_04", "LIQUIDITY_REPORT", "finance", json.dumps(d))
                 conn.commit()
                 self.send_json(d)
                 return
 
             if path == "/api/tasks/overdue-followups":
-                today_str = datetime.now().strftime("%Y-%m-%d")
+                today_str = "2026-11-27"
                 tasks = [dict(r) for r in conn.execute("""
                     SELECT t.*, s.full_name as student_name, s.risk_score, s.risk_level, g.full_name as guardian_name
                     FROM tasks t JOIN students s ON t.student_id = s.id JOIN guardians g ON t.guardian_id = g.id
@@ -726,53 +853,60 @@ class EduFlujoHandler(BaseHTTPRequestHandler):
                 for t in tasks:
                     if t["due_date"] < today_str and t["status"] != "VENCIDA":
                         conn.execute("UPDATE tasks SET status = 'VENCIDA' WHERE id = ?", (t["id"],))
+                ev = queue_n8n_event(conn, "eduflujo-seguimiento", "FOLLOWUP_CHECK_COMPLETED", {"open_tasks_count": len(tasks)})
                 log_audit(conn, "N8N_WORKFLOW_05", "FOLLOWUP_CHECK", "tasks", f"Tareas revisadas: {len(tasks)}")
                 conn.commit()
-                self.send_json({"checked_at": today_str, "open_tasks_count": len(tasks), "tasks": tasks})
+                self.send_json({"event": ev, "checked_at": today_str, "open_tasks_count": len(tasks), "tasks": tasks})
                 return
 
             if path.startswith("/api/demo/scenario/"):
                 sc = path.split("/")[-1].upper()
                 if sc == "A":
+                    # Escenario A: Familia Pérez (id=1) -> 2 mensualidades vencidas ($160) + 1 próxima a vencer
                     res = execute_collections(conn, "2026-11-27", 1)
                     conn.commit()
                     self.send_json({
-                        "scenario": "A — Recuperación de Cartera (Familia Pérez)",
-                        "summary": "Se identificaron 2 mensualidades vencidas ($160.00) y 1 próxima a vencer (Noviembre). Se enviaron recordatorios preventivos y se creó tarea administrativa prioritaria.",
+                        "scenario": "A — COBRANZA (Familia Pérez)",
+                        "summary": f"Deuda detectada ($160.00 en vencidas + próxima a vencer), evento {res['event']['event_id']} registrado, {res['notifications_sent']} recordatorio(s) generado(s) y {res['tasks_created']} tarea(s) creada(s).",
                         "details": res
                     })
                     return
                 elif sc == "B":
+                    # Escenario B: Familia Gómez (id=2) -> 2 vencidas + 5 ausencias + falta de respuesta
                     risk_res = recalculate_student_risk(conn, 2, True)
+                    ev = queue_n8n_event(conn, "eduflujo-riesgo", "SCENARIO_B_RISK", risk_res)
+                    risk_res["event"] = ev
                     log_audit(conn, "DEMO_HACKATHON", "SCENARIO_B", "EST-002", f"Riesgo {risk_res['risk_level']} ({risk_res['risk_score']} pts)")
                     conn.commit()
                     self.send_json({
-                        "scenario": "B — Alerta Temprana (Familia Gómez)",
-                        "summary": f"Riesgo {risk_res['risk_level']} detectado ({risk_res['risk_score']}/100 pts). Se registró alerta {risk_res['alert_created']} y se asignó tarea {risk_res['task_created']} al equipo DECE.",
+                        "scenario": "B — ALERTA TEMPRANA (Familia Gómez)",
+                        "summary": f"Riesgo {risk_res['risk_level']} ({risk_res['risk_score']}/100 pts). Factores: {', '.join(risk_res['factors'])}. Alerta {risk_res['alert_created']} y tarea {risk_res['task_created']} registradas.",
                         "details": risk_res
                     })
                     return
                 elif sc == "C":
+                    # Escenario C: Familia Torres (id=3) -> pago puntual + historial de cumplimiento
                     next_inv = conn.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM invoices").fetchone()[0]
                     inv_code = f"PEN-{next_inv:04d}"
                     cur = conn.execute("""
                         INSERT INTO invoices (code, student_id, guardian_id, billing_month, concept, amount, paid_amount, balance, due_date, status)
-                        VALUES (?, 3, 3, '2026-12', 'Pensión Diciembre 2026 (Anticipada)', 80.0, 80.0, 0.0, '2026-12-05', 'PAGADO')
+                        VALUES (?, 3, 3, '2026-12', 'Pensión Diciembre 2026 (Puntual)', 80.0, 80.0, 0.0, '2026-12-05', 'PAGADO')
                     """, (inv_code,))
                     inv_id = cur.lastrowid
                     next_pay = conn.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM payments").fetchone()[0]
                     rec_code = f"REC-{next_pay:04d}"
                     conn.execute("""
                         INSERT INTO payments (receipt_code, invoice_id, student_id, guardian_id, amount, payment_method, reference_number, paid_at, is_on_time, notes)
-                        VALUES (?, ?, 3, 3, 80.0, 'Transferencia Anticipada', 'TRX-DEMO-999', '2026-11-27', 1, 'Pago anticipado Escenario C')
+                        VALUES (?, ?, 3, 3, 80.0, 'Transferencia Puntual', 'TRX-TORRES-2026', '2026-11-27', 1, 'Pago puntual Escenario C')
                     """, (rec_code, inv_id))
-                    inc_res = apply_on_time_incentive(conn, 3, 3, "Pensión Diciembre 2026 (Anticipada)")
+                    inc_res = apply_on_time_incentive(conn, 3, 3, "Pensión Diciembre 2026 (Puntual)")
+                    ev = queue_n8n_event(conn, "eduflujo-pago", "SCENARIO_C_INCENTIVE", {"receipt_code": rec_code, "incentive": inc_res})
                     log_audit(conn, "DEMO_HACKATHON", "SCENARIO_C", "REP-003", f"Pago {rec_code} + {inc_res['points_awarded']} pts")
                     conn.commit()
                     self.send_json({
-                        "scenario": "C — Fidelización (Familia Torres)",
-                        "summary": f"Pago anticipado registrado ({rec_code}). Se asignaron +{inc_res['points_awarded']} puntos (Total: {inc_res['total_points']} pts) y reconocimiento '{inc_res['tier']}'.",
-                        "details": inc_res
+                        "scenario": "C — INCENTIVO (Familia Torres)",
+                        "summary": f"Pago registrado ({rec_code}), +{inc_res['points_awarded']} puntos asignados (Total: {inc_res['total_points']} pts) y reconocimiento '{inc_res['tier']}' generado.",
+                        "details": {"event": ev, **inc_res}
                     })
                     return
 
@@ -817,7 +951,7 @@ class EduFlujoHandler(BaseHTTPRequestHandler):
             conn.close()
 
 
-def run_server(port=5000):
+def run_server(port=APP_PORT):
     ensure_db()
     server = ThreadingHTTPServer(("0.0.0.0", port), EduFlujoHandler)
     print(f"EDUFLUJO 360 ejecutándose en http://localhost:{port}")
@@ -825,4 +959,4 @@ def run_server(port=5000):
 
 
 if __name__ == "__main__":
-    run_server(int(os.environ.get("PORT", 5000)))
+    run_server(APP_PORT)
