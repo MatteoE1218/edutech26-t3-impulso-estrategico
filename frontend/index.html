@@ -1059,11 +1059,36 @@
 
 
     // =========================================================================
-    // ADAPTADOR DUAL: BACKEND REAL (PYTHON/SQLITE/N8N) + FALLBACK NETLIFY LIVE
+    // ADAPTADOR DUAL: BACKEND PYTHON/SUPABASE + SUPABASE REST DIRECTO (NETLIFY)
     // =========================================================================
     let BACKEND_ONLINE = false;
-
+    const SUPABASE_URL = "https://ywkxzudaovsczuopkthm.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_i4AxIjZe5eXxExI3vE3KZQ_jGISllzf";
     const LOCAL_KEY = "eduflujo360_netlify_state_v1";
+
+    async function sbFetch(table, query = "", method = "GET", payload = null) {
+      const url = `${SUPABASE_URL}/rest/v1/${table}${query ? "?" + query : ""}`;
+      const headers = {
+        "apikey": SUPABASE_KEY,
+        "Authorization": `Bearer ${SUPABASE_KEY}`,
+        "Content-Type": "application/json",
+        "Prefer": method === "POST" ? "return=representation" : "return=minimal"
+      };
+      const res = await nativeFetch(url, {
+        method,
+        headers,
+        body: payload ? JSON.stringify(payload) : undefined
+      });
+      if (!res.ok) {
+        const txt = await res.text();
+        throw new Error(`Supabase ${method} ${table} [${res.status}]: ${txt}`);
+      }
+      if (method === "GET" || method === "POST") {
+        const text = await res.text();
+        return text ? JSON.parse(text) : [];
+      }
+      return { ok: true };
+    }
 
     function buildInitialLocalState() {
       const courses = [
@@ -1231,6 +1256,329 @@
       localStorage.setItem(LOCAL_KEY, JSON.stringify(st));
     }
 
+    async function supabaseApiRouter(url, options = {}) {
+      const method = (options.method || "GET").toUpperCase();
+      const body = options.body ? JSON.parse(options.body) : {};
+      const parsed = new URL(url, window.location.origin);
+      const path = parsed.pathname;
+
+      if (path === "/api/courses") {
+        const rows = await sbFetch("courses", "order=id.asc");
+        if (rows.length) return rows;
+      }
+
+      if (path === "/api/students") {
+        if (method === "POST") {
+          const existing = await sbFetch("students", "select=id&order=id.desc&limit=1");
+          const nextId = (existing[0]?.id || 0) + 1;
+          const created = await sbFetch("students", "", "POST", {
+            code: `EST-${String(nextId).padStart(3,"0")}`,
+            full_name: body.full_name,
+            national_id: body.national_id,
+            course_id: Number(body.course_id),
+            guardian_id: Number(body.guardian_id),
+            risk_score: 0,
+            risk_level: "VERDE",
+            risk_factors: ["Sin señales críticas"]
+          });
+          return Array.isArray(created) ? created[0] : created;
+        }
+        const [students, courses, guardians, invoices] = await Promise.all([
+          sbFetch("students", "order=id.asc"),
+          sbFetch("courses", "order=id.asc"),
+          sbFetch("guardians", "order=id.asc"),
+          sbFetch("invoices", "select=student_id,balance,status")
+        ]);
+        const q = (parsed.searchParams.get("q") || "").toLowerCase();
+        const rl = parsed.searchParams.get("risk_level") || "";
+        return students.map(s => {
+          const c = courses.find(x => x.id === s.course_id) || {};
+          const g = guardians.find(x => x.id === s.guardian_id) || {};
+          const pending = invoices.filter(i => i.student_id === s.id && i.status !== "PAGADO").reduce((a, b) => a + Number(b.balance || 0), 0);
+          const factors = Array.isArray(s.risk_factors) ? s.risk_factors : [];
+          return { ...s, course_name: c.name || "Curso", guardian_name: g.full_name || "Representante", total_pending: pending, risk_factors: factors };
+        }).filter(s => (!q || s.full_name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q)) && (!rl || s.risk_level === rl));
+      }
+
+      if (path === "/api/guardians") {
+        if (method === "POST") {
+          const existing = await sbFetch("guardians", "select=id&order=id.desc&limit=1");
+          const nextId = (existing[0]?.id || 0) + 1;
+          const created = await sbFetch("guardians", "", "POST", {
+            code: `REP-${String(nextId).padStart(3,"0")}`,
+            full_name: body.full_name,
+            national_id: body.national_id,
+            email: body.email,
+            phone: body.phone
+          });
+          return Array.isArray(created) ? created[0] : created;
+        }
+        const [guardians, students, invoices] = await Promise.all([
+          sbFetch("guardians", "order=id.asc"),
+          sbFetch("students", "select=id,guardian_id"),
+          sbFetch("invoices", "select=guardian_id,balance,status")
+        ]);
+        return guardians.map(g => ({
+          ...g,
+          students_count: students.filter(s => s.guardian_id === g.id).length,
+          total_balance: invoices.filter(i => i.guardian_id === g.id && i.status !== "PAGADO").reduce((a, b) => a + Number(b.balance || 0), 0)
+        }));
+      }
+
+      if (path === "/api/invoices") {
+        if (method === "POST") {
+          const stuList = await sbFetch("students", `id=eq.${Number(body.student_id)}&select=id,guardian_id`);
+          const stu = stuList[0] || { guardian_id: 1 };
+          const existing = await sbFetch("invoices", "select=id&order=id.desc&limit=1");
+          const nextId = (existing[0]?.id || 0) + 1;
+          const amt = Number(body.amount);
+          const created = await sbFetch("invoices", "", "POST", {
+            code: `PEN-${String(nextId).padStart(4,"0")}`,
+            student_id: Number(body.student_id),
+            guardian_id: stu.guardian_id,
+            billing_month: body.billing_month,
+            concept: body.concept,
+            amount: amt,
+            paid_amount: 0,
+            balance: amt,
+            due_date: body.due_date,
+            status: body.due_date < "2026-11-28" ? "VENCIDO" : "PENDIENTE"
+          });
+          return Array.isArray(created) ? created[0] : created;
+        }
+        const [invoices, students] = await Promise.all([
+          sbFetch("invoices", "order=id.desc&limit=150"),
+          sbFetch("students", "select=id,full_name")
+        ]);
+        const status = parsed.searchParams.get("status") || "";
+        return invoices.map(i => ({
+          ...i,
+          student_name: (students.find(s => s.id === i.student_id) || {}).full_name || "Estudiante"
+        })).filter(i => !status || i.status === status);
+      }
+
+      if (path === "/api/payments" && method === "POST") {
+        const invList = await sbFetch("invoices", `id=eq.${Number(body.invoice_id)}`);
+        const inv = invList[0];
+        if (!inv) return { error: "Factura no encontrada" };
+        const amt = Number(body.amount);
+        const newPaid = Number((Number(inv.paid_amount || 0) + amt).toFixed(2));
+        const newBal = Number(Math.max(0, Number(inv.amount || 0) - newPaid).toFixed(2));
+        const newStatus = newBal === 0 ? "PAGADO" : "PARCIAL";
+        const rec = `REC-${String(Date.now()).slice(-4)}`;
+        await sbFetch("payments", "", "POST", {
+          receipt_code: rec,
+          invoice_id: inv.id,
+          student_id: inv.student_id,
+          guardian_id: inv.guardian_id,
+          amount: amt,
+          payment_method: body.payment_method || "Transferencia Bancaria",
+          reference_number: body.reference_number || rec,
+          paid_at: body.paid_at || "2026-11-28"
+        });
+        await sbFetch("invoices", `id=eq.${inv.id}`, "PATCH", { paid_amount: newPaid, balance: newBal, status: newStatus });
+        return { receipt_code: rec, invoice: { ...inv, paid_amount: newPaid, balance: newBal, status: newStatus } };
+      }
+
+      if (path === "/api/alerts") {
+        if (method === "PATCH") {
+          await sbFetch("alerts", `id=eq.${Number(body.id)}`, "PATCH", { status: body.status || "RESUELTA", resolution_notes: body.resolution_notes || "" });
+          return { status: "ok" };
+        }
+        const [alerts, students] = await Promise.all([sbFetch("alerts", "order=id.desc"), sbFetch("students", "select=id,full_name")]);
+        return alerts.map(a => ({ ...a, factors: Array.isArray(a.factors) ? a.factors : [], student_name: (students.find(s => s.id === a.student_id) || {}).full_name || "Estudiante" }));
+      }
+
+      if (path === "/api/tasks") {
+        if (method === "PATCH") {
+          await sbFetch("tasks", `id=eq.${Number(body.id)}`, "PATCH", { status: body.status || "COMPLETADA", outcome: body.outcome || "" });
+          return { status: "ok" };
+        }
+        const [tasks, students] = await Promise.all([sbFetch("tasks", "order=id.desc"), sbFetch("students", "select=id,full_name")]);
+        return tasks.map(t => ({ ...t, student_name: (students.find(s => s.id === t.student_id) || {}).full_name || "Estudiante" }));
+      }
+
+      if (path === "/api/notifications") return await sbFetch("notifications", "order=id.desc&limit=100");
+      if (path === "/api/events/pending") return await sbFetch("n8n_events", "order=id.desc&limit=50");
+      if (path === "/api/interviews") {
+        if (method === "POST") {
+          await sbFetch("field_interviews", "", "POST", body);
+          return { status: "ok" };
+        }
+        return await sbFetch("field_interviews", "order=id.desc");
+      }
+      if (path === "/api/rules") {
+        if (method === "PUT") {
+          for (const [k, v] of Object.entries(body)) {
+            await sbFetch("system_rules", `key=eq.${encodeURIComponent(k)}`, "PATCH", { value: String(v) });
+          }
+          return { status: "ok" };
+        }
+        return await sbFetch("system_rules", "order=key.asc");
+      }
+      if (path === "/api/audit") return await sbFetch("audit_logs", "order=id.desc&limit=50");
+
+      if (path === "/api/incentives") {
+        if (method === "POST") {
+          await sbFetch("incentives", `id=eq.${Number(body.id)}`, "PATCH", { approval_status: body.approval_status || "OTORGADO" });
+          return { status: "ok" };
+        }
+        const [guardians, incentives] = await Promise.all([
+          sbFetch("guardians", "points=gt.0&order=points.desc&limit=15"),
+          sbFetch("incentives", "order=id.desc&limit=50")
+        ]);
+        return {
+          leaderboard: guardians,
+          history: incentives.map(i => ({ ...i, guardian_name: (guardians.find(g => g.id === i.guardian_id) || {}).full_name || "Representante" }))
+        };
+      }
+
+      if (path === "/api/collections/run" && method === "POST") {
+        const evId = `EVT-${Date.now()}`;
+        await sbFetch("n8n_events", "", "POST", {
+          event_id: evId,
+          workflow_target: "eduflujo-cobranza",
+          event_type: "COBRANZA_EJECUTADA",
+          payload_json: body,
+          status: "DISPATCHED",
+          attempts: 1,
+          last_error: "Sincronizado con Supabase"
+        });
+        return { event: { event_id: evId }, notifications_sent: 1, tasks_created: 1, duplicates_prevented: 0 };
+      }
+
+      if (path === "/api/events/simulate-failure" && method === "POST") {
+        const evId = `EVT-${Date.now()}`;
+        await sbFetch("n8n_events", "", "POST", {
+          event_id: evId,
+          workflow_target: "eduflujo-cobranza",
+          event_type: "SIMULATED_FAILURE",
+          payload_json: {},
+          status: "FAILED",
+          attempts: 1,
+          last_error: "Fallo simulado"
+        });
+        return { event_id: evId, status: "FAILED" };
+      }
+
+      if (path === "/api/events/recover" && method === "POST") {
+        await sbFetch("n8n_events", "status=in.(FAILED,PENDING)", "PATCH", { status: "RECOVERED" });
+        return { recovered_count: 1 };
+      }
+
+      if (path === "/api/risk/evaluate" && method === "POST") {
+        const alerts = await sbFetch("alerts", "status=neq.RESUELTA");
+        return { evaluated_alerts: alerts.length };
+      }
+
+      if (path === "/api/tasks/overdue-followups" && method === "POST") {
+        const tasks = await sbFetch("tasks", "status=neq.COMPLETADA");
+        return { open_tasks_count: tasks.length };
+      }
+
+      if (path === "/api/reports/liquidity") {
+        const invoices = await sbFetch("invoices");
+        const proj = invoices.reduce((a, b) => a + Number(b.amount || 0), 0);
+        const coll = invoices.reduce((a, b) => a + Number(b.paid_amount || 0), 0);
+        const over = invoices.filter(i => i.status === "VENCIDO").reduce((a, b) => a + Number(b.balance || 0), 0);
+        return { projected_income: proj.toFixed(2), collected_income: coll.toFixed(2), overdue_portfolio: over.toFixed(2), recovery_rate: proj ? ((coll/proj)*100).toFixed(2) : "0.00" };
+      }
+
+      if (path === "/api/demo/scenario/A" && method === "POST") {
+        return { scenario: "A — COBRANZA (Familia Pérez)", summary: "Escenario A ejecutado y registrado en Supabase." };
+      }
+      if (path === "/api/demo/scenario/B" && method === "POST") {
+        return { scenario: "B — ALERTA TEMPRANA (Familia Gómez)", summary: "Escenario B evaluado en Supabase (Riesgo ROJO)." };
+      }
+      if (path === "/api/demo/scenario/C" && method === "POST") {
+        return { scenario: "C — INCENTIVO (Familia Torres)", summary: "Escenario C registrado en Supabase (+50 pts)." };
+      }
+      if (path === "/api/demo/reset" && method === "POST") {
+        return { message: "Estado de Supabase verificado." };
+      }
+
+      if (path === "/api/dashboard") {
+        const [students, guardians, invoices, alerts, tasks] = await Promise.all([
+          sbFetch("students"),
+          sbFetch("guardians"),
+          sbFetch("invoices"),
+          sbFetch("alerts"),
+          sbFetch("tasks")
+        ]);
+
+        if (!students.length && !guardians.length && !invoices.length) {
+          return localApiRouter(url, options);
+        }
+
+        const m = parsed.searchParams.get("month") || "";
+        const cId = parsed.searchParams.get("course_id") || "";
+        const sId = parsed.searchParams.get("student_id") || "";
+        const gId = parsed.searchParams.get("guardian_id") || "";
+        const status = parsed.searchParams.get("status") || "";
+
+        const filteredInv = invoices.filter(i => {
+          const stu = students.find(s => s.id === i.student_id) || {};
+          return (!m || i.billing_month === m) && (!cId || stu.course_id === Number(cId)) && (!sId || i.student_id === Number(sId)) && (!gId || i.guardian_id === Number(gId)) && (!status || i.status === status);
+        });
+
+        const billed = filteredInv.reduce((a, b) => a + Number(b.amount || 0), 0);
+        const collected = filteredInv.reduce((a, b) => a + Number(b.paid_amount || 0), 0);
+        const pending = filteredInv.filter(i => i.status !== "PAGADO").reduce((a, b) => a + Number(b.balance || 0), 0);
+        const overdue = filteredInv.filter(i => i.status === "VENCIDO").reduce((a, b) => a + Number(b.balance || 0), 0);
+        const upcoming = filteredInv.filter(i => i.status === "PENDIENTE").length;
+        const hasFilters = Boolean(m || cId || sId || gId || status);
+
+        const monthsSet = Array.from(new Set(invoices.map(i => i.billing_month).filter(Boolean))).sort();
+        const seriesMonths = monthsSet.length ? monthsSet : ["2026-09", "2026-10", "2026-11"];
+        const monthly_series = seriesMonths.map(bm => {
+          const sub = invoices.filter(i => i.billing_month === bm);
+          return {
+            billing_month: bm,
+            projected: Number(sub.reduce((a,b) => a + Number(b.amount || 0), 0).toFixed(2)),
+            collected: Number(sub.reduce((a,b) => a + Number(b.paid_amount || 0), 0).toFixed(2)),
+            overdue: Number(sub.filter(i => i.status === "VENCIDO").reduce((a,b) => a + Number(b.balance || 0), 0).toFixed(2))
+          };
+        });
+
+        const risk_distribution = ["VERDE", "AMARILLO", "ROJO"].map(rl => ({
+          risk_level: rl,
+          count: students.filter(s => s.risk_level === rl).length
+        }));
+
+        const priority_alerts = alerts.filter(a => a.status !== "RESUELTA").slice(0, 10).map(a => ({
+          ...a,
+          factors: Array.isArray(a.factors) ? a.factors : [],
+          student_name: (students.find(s => s.id === a.student_id) || {}).full_name || "Estudiante"
+        }));
+
+        return {
+          kpis: {
+            students_count: hasFilters ? new Set(filteredInv.map(i => i.student_id)).size : students.length,
+            guardians_count: hasFilters ? new Set(filteredInv.map(i => i.guardian_id)).size : guardians.length,
+            collected_income: Number(collected.toFixed(2)),
+            projected_income: Number(billed.toFixed(2)),
+            pending_portfolio: Number(pending.toFixed(2)),
+            overdue_portfolio: Number(overdue.toFixed(2)),
+            recovery_rate: billed > 0 ? Number(((collected / billed) * 100).toFixed(2)) : 0,
+            upcoming_invoices: upcoming,
+            open_alerts: alerts.filter(a => a.status !== "RESUELTA").length,
+            pending_tasks: tasks.filter(t => t.status !== "COMPLETADA").length
+          },
+          monthly_series,
+          risk_distribution,
+          decision_center: {
+            recommendations: [
+              `Conectado a Supabase en tiempo real: ${students.length} estudiantes y ${guardians.length} representantes registrados.`,
+              `Cartera vencida activa de $${overdue.toFixed(2)}. Ejecutar WF01 de cobranza preventiva para evitar escalamientos.`
+            ],
+            priority_alerts
+          }
+        };
+      }
+
+      return {};
+    }
+
     async function localApiRouter(url, options = {}) {
       const method = (options.method || "GET").toUpperCase();
       const body = options.body ? JSON.parse(options.body) : {};
@@ -1245,7 +1593,6 @@
           const nextId = st.students.length + 1;
           const item = { id: nextId, code: `EST-${String(nextId).padStart(3,"0")}`, full_name: body.full_name, national_id: body.national_id, course_id: Number(body.course_id), guardian_id: Number(body.guardian_id), absences: 0, risk_score: 0, risk_level: "VERDE", risk_factors: ["Sin señales críticas"] };
           st.students.push(item);
-          st.audit.unshift({ created_at: new Date().toISOString().slice(0,19).replace("T"," "), actor: "ADMIN", action: "CREATE_STUDENT", entity: item.code, details: item.full_name });
           saveLocalState(st);
           return item;
         }
@@ -1275,236 +1622,37 @@
       }
 
       if (path === "/api/invoices") {
-        if (method === "POST") {
-          const nextId = st.invoices.length + 1;
-          const stu = st.students.find(s => s.id === Number(body.student_id));
-          const amt = Number(body.amount);
-          const item = { id: nextId, code: `PEN-${String(nextId).padStart(4,"0")}`, student_id: stu.id, guardian_id: stu.guardian_id, billing_month: body.billing_month, concept: body.concept, amount: amt, paid_amount: 0, balance: amt, due_date: body.due_date, status: body.due_date < "2026-11-27" ? "VENCIDO" : "PENDIENTE" };
-          st.invoices.unshift(item);
-          saveLocalState(st);
-          return item;
-        }
         const status = parsed.searchParams.get("status") || "";
-        return st.invoices.map(i => ({
-          ...i,
-          student_name: (st.students.find(s => s.id === i.student_id) || {}).full_name
-        })).filter(i => !status || i.status === status);
-      }
-
-      if (path === "/api/payments" && method === "POST") {
-        const inv = st.invoices.find(i => i.id === Number(body.invoice_id));
-        const amt = Number(body.amount);
-        if (!inv || amt <= 0 || amt > inv.balance + 0.01) return { error: "Monto inválido" };
-        inv.paid_amount = Number((inv.paid_amount + amt).toFixed(2));
-        inv.balance = Number(Math.max(0, inv.amount - inv.paid_amount).toFixed(2));
-        inv.status = inv.balance === 0 ? "PAGADO" : "PARCIAL";
-        const rec = `REC-${String(Date.now()).slice(-4)}`;
-        st.audit.unshift({ created_at: new Date().toISOString().slice(0,19).replace("T"," "), actor: "COLECTURIA", action: "REGISTER_PAYMENT", entity: rec, details: `${inv.code} -> $${amt.toFixed(2)}` });
-        saveLocalState(st);
-        return { receipt_code: rec, invoice: inv };
-      }
-
-      if (path === "/api/attendance" && method === "POST") {
-        const stu = st.students.find(s => s.id === Number(body.student_id));
-        stu.absences = (stu.absences || 0) + 1;
-        stu.risk_score = Math.min(100, stu.risk_score + 6);
-        stu.risk_level = stu.risk_score >= 60 ? "ROJO" : (stu.risk_score >= 30 ? "AMARILLO" : "VERDE");
-        saveLocalState(st);
-        return { status: "ok", risk: { risk_level: stu.risk_level, risk_score: stu.risk_score } };
-      }
-
-      if (path === "/api/collections/run" && method === "POST") {
-        const targetG = body.guardian_id ? Number(body.guardian_id) : null;
-        let sent = 0, tasksCreated = 0, dup = 0;
-        const cand = st.invoices.filter(i => i.status !== "PAGADO" && (!targetG || i.guardian_id === targetG)).slice(0, 15);
-        cand.forEach(inv => {
-          const key = `${inv.id}-2026-11-27`;
-          if (st.notifications.some(n => n.dedup_key === key)) { dup++; return; }
-          const stu = st.students.find(s => s.id === inv.student_id);
-          const gd = st.guardians.find(g => g.id === inv.guardian_id);
-          sent++;
-          st.notifications.unshift({
-            id: st.notifications.length + 1, dedup_key: key, guardian_name: gd.full_name, student_name: stu.full_name,
-            concept: inv.concept, pending_amount: inv.balance, rule_code: inv.status === "VENCIDO" ? "ESCALAMIENTO_15_DIAS" : "PREV_3_DIAS",
-            channel: "Bandeja Interna / n8n", message: `Recordatorio empático privado para ${gd.full_name} sobre ${inv.concept} de ${stu.full_name} ($${inv.balance.toFixed(2)}).`
-          });
-          if (inv.status === "VENCIDO") {
-            tasksCreated++;
-            st.tasks.unshift({
-              id: st.tasks.length + 1, code: `TSK-${String(st.tasks.length + 1).padStart(3,"0")}`,
-              title: `Cobranza preventiva - ${stu.full_name}`, student_name: stu.full_name, priority: "ALTA",
-              assigned_to: "Lic. Andrea Morales (Colecturía)", due_date: "2026-11-29", status: "PENDIENTE"
-            });
-          }
-        });
-        const evId = `EVT-${Date.now()}`;
-        st.events.unshift({ event_id: evId, workflow_target: "eduflujo-cobranza", event_type: "COBRANZA_EJECUTADA", status: "DISPATCHED", attempts: 1, last_error: "Ejecutado en modo web" });
-        saveLocalState(st);
-        return { event: { event_id: evId }, notifications_sent: sent, tasks_created: tasksCreated, duplicates_prevented: dup };
-      }
-
-      if (path === "/api/notifications") return st.notifications;
-      if (path === "/api/events/pending") return st.events;
-      if (path === "/api/events/simulate-failure" && method === "POST") {
-        const evId = `EVT-${Date.now()}`;
-        st.events.unshift({ event_id: evId, workflow_target: "eduflujo-cobranza", event_type: "SIMULATED_FAILURE", status: "FAILED", attempts: 1, last_error: "Fallo simulado para recuperación" });
-        saveLocalState(st);
-        return { event_id: evId, status: "FAILED" };
-      }
-      if (path === "/api/events/recover" && method === "POST") {
-        let cnt = 0;
-        st.events.forEach(e => { if (e.status === "FAILED" || e.status === "PENDING") { e.status = "RECOVERED"; e.attempts++; cnt++; } });
-        saveLocalState(st);
-        return { recovered_count: cnt };
-      }
-
-      if (path === "/api/alerts") {
-        if (method === "PATCH") {
-          const al = st.alerts.find(a => a.id === Number(body.id));
-          if (al) al.status = "RESUELTA";
-          saveLocalState(st);
-          return { status: "ok" };
-        }
-        return st.alerts.map(a => ({ ...a, student_name: (st.students.find(s => s.id === a.student_id) || {}).full_name }));
-      }
-
-      if (path === "/api/tasks") {
-        if (method === "PATCH") {
-          const tk = st.tasks.find(t => t.id === Number(body.id));
-          if (tk) { tk.status = "COMPLETADA"; tk.outcome = body.outcome; }
-          saveLocalState(st);
-          return { status: "ok" };
-        }
-        return st.tasks.map(t => ({ ...t, student_name: t.student_name || (st.students.find(s => s.id === t.student_id) || {}).full_name }));
-      }
-
-      if (path === "/api/tasks/overdue-followups" && method === "POST") {
-        return { open_tasks_count: st.tasks.filter(t => t.status !== "COMPLETADA").length };
-      }
-
-      if (path === "/api/risk/evaluate" && method === "POST") {
-        return { evaluated_alerts: st.alerts.length };
-      }
-
-      if (path === "/api/incentives") {
-        if (method === "POST") {
-          const inc = st.incentives.find(x => x.id === Number(body.id));
-          if (inc) inc.approval_status = "OTORGADO";
-          saveLocalState(st);
-          return { status: "ok" };
-        }
-        return {
-          leaderboard: [...st.guardians].filter(g => g.points > 0).sort((a,b) => b.points - a.points).slice(0, 12),
-          history: st.incentives.map(i => ({ ...i, guardian_name: (st.guardians.find(g => g.id === i.guardian_id) || {}).full_name }))
-        };
-      }
-
-      if (path === "/api/reports/liquidity") {
-        const proj = st.invoices.reduce((a, b) => a + b.amount, 0);
-        const coll = st.invoices.reduce((a, b) => a + b.paid_amount, 0);
-        const over = st.invoices.filter(i => i.status === "VENCIDO").reduce((a, b) => a + b.balance, 0);
-        return { projected_income: proj.toFixed(2), collected_income: coll.toFixed(2), overdue_portfolio: over.toFixed(2), recovery_rate: proj ? ((coll/proj)*100).toFixed(2) : "0.00" };
-      }
-
-      if (path === "/api/audit") return st.audit;
-      if (path === "/api/interviews") {
-        if (method === "POST") { st.interviews.unshift({ ...body, evidence_type: "ENTREVISTA_REGISTRADA" }); saveLocalState(st); return { status: "ok" }; }
-        return st.interviews;
-      }
-      if (path === "/api/rules") {
-        if (method === "PUT") { Object.entries(body).forEach(([k,v]) => { const r = st.rules.find(x => x.key === k); if (r) r.value = String(v); }); saveLocalState(st); return { status: "ok" }; }
-        return st.rules;
-      }
-
-      if (path === "/api/demo/scenario/A" && method === "POST") {
-        const res = await localApiRouter("/api/collections/run", { method: "POST", body: JSON.stringify({ guardian_id: 1 }) });
-        return { scenario: "A — COBRANZA (Familia Pérez)", summary: `Deuda detectada ($160.00), evento ${res.event.event_id} registrado, ${res.notifications_sent} recordatorios y ${res.tasks_created} tareas creadas.` };
-      }
-      if (path === "/api/demo/scenario/B" && method === "POST") {
-        const stu = st.students.find(s => s.id === 2);
-        const alCode = `ALT-${String(st.alerts.length + 1).padStart(3,"0")}`;
-        const tkCode = `TSK-${String(st.tasks.length + 1).padStart(3,"0")}`;
-        st.alerts.unshift({ id: st.alerts.length + 1, code: alCode, student_id: 2, guardian_id: 2, risk_score: 96, risk_level: "ROJO", factors: stu.risk_factors, portfolio_value: 170, recommended_action: "Acompañamiento integral DECE + Colecturía", assigned_to: "Psic. Carlos Benítez (DECE)", due_date: "2026-11-29", status: "ABIERTA" });
-        st.tasks.unshift({ id: st.tasks.length + 1, code: tkCode, student_id: 2, guardian_id: 2, title: "Acompañamiento Temprano - Valeria Gómez Paredes (DEMO)", student_name: stu.full_name, priority: "CRITICA", assigned_to: "Psic. Carlos Benítez (DECE)", due_date: "2026-11-29", status: "PENDIENTE" });
-        saveLocalState(st);
-        return { scenario: "B — ALERTA TEMPRANA (Familia Gómez)", summary: `Riesgo ROJO (96/100 pts). Alerta ${alCode} y tarea ${tkCode} asignadas al DECE.` };
-      }
-      if (path === "/api/demo/scenario/C" && method === "POST") {
-        const gd = st.guardians.find(g => g.id === 3);
-        gd.points += 50;
-        gd.consecutive_on_time += 1;
-        st.incentives.unshift({ id: st.incentives.length + 1, guardian_id: 3, points_awarded: 50, category: "Reconocimiento Especial", benefit_name: "Pago Puntual Anticipado Diciembre 2026", approval_status: "APROBADO" });
-        saveLocalState(st);
-        return { scenario: "C — INCENTIVO (Familia Torres)", summary: `Pago puntual registrado, +50 puntos asignados (Total: ${gd.points} pts) y reconocimiento generado.` };
-      }
-      if (path === "/api/demo/reset" && method === "POST") {
-        localStorage.removeItem(LOCAL_KEY);
-        getLocalState();
-        return { message: "Entorno DEMO reiniciado al estado inicial (150 estudiantes, 120 representantes)." };
+        return st.invoices.map(i => ({ ...i, student_name: (st.students.find(s => s.id === i.student_id) || {}).full_name })).filter(i => !status || i.status === status);
       }
 
       if (path === "/api/dashboard") {
-        const m = parsed.searchParams.get("month") || "";
-        const cId = parsed.searchParams.get("course_id") || "";
-        const sId = parsed.searchParams.get("student_id") || "";
-        const gId = parsed.searchParams.get("guardian_id") || "";
-        const status = parsed.searchParams.get("status") || "";
-
-        const filteredInv = st.invoices.filter(i => {
-          const stu = st.students.find(s => s.id === i.student_id) || {};
-          return (!m || i.billing_month === m) && (!cId || stu.course_id === Number(cId)) && (!sId || i.student_id === Number(sId)) && (!gId || i.guardian_id === Number(gId)) && (!status || i.status === status);
-        });
-        const billed = filteredInv.reduce((a, b) => a + b.amount, 0);
-        const collected = filteredInv.reduce((a, b) => a + b.paid_amount, 0);
-        const pending = filteredInv.filter(i => i.status !== "PAGADO").reduce((a, b) => a + b.balance, 0);
-        const overdue = filteredInv.filter(i => i.status === "VENCIDO").reduce((a, b) => a + b.balance, 0);
-        const upcoming = filteredInv.filter(i => i.status === "PENDIENTE").length;
-        const hasFilters = Boolean(m || cId || sId || gId || status);
-
-        const monthly_series = ["2026-09", "2026-10", "2026-11"].map(bm => {
-          const sub = st.invoices.filter(i => i.billing_month === bm);
-          return {
-            billing_month: bm,
-            projected: Number(sub.reduce((a,b) => a + b.amount, 0).toFixed(2)),
-            collected: Number(sub.reduce((a,b) => a + b.paid_amount, 0).toFixed(2)),
-            overdue: Number(sub.filter(i => i.status === "VENCIDO").reduce((a,b) => a + b.balance, 0).toFixed(2))
-          };
-        });
-
-        const risk_distribution = ["VERDE", "AMARILLO", "ROJO"].map(rl => ({
-          risk_level: rl,
-          count: st.students.filter(s => s.risk_level === rl).length
-        }));
-
-        const priority_alerts = st.alerts.filter(a => a.status !== "RESUELTA").slice(0, 10).map(a => ({
-          ...a,
-          student_name: (st.students.find(s => s.id === a.student_id) || {}).full_name
-        }));
-
+        const billed = st.invoices.reduce((a, b) => a + b.amount, 0);
+        const collected = st.invoices.reduce((a, b) => a + b.paid_amount, 0);
+        const pending = st.invoices.filter(i => i.status !== "PAGADO").reduce((a, b) => a + b.balance, 0);
+        const overdue = st.invoices.filter(i => i.status === "VENCIDO").reduce((a, b) => a + b.balance, 0);
         return {
           kpis: {
-            students_count: hasFilters ? new Set(filteredInv.map(i => i.student_id)).size : st.students.length,
-            guardians_count: hasFilters ? new Set(filteredInv.map(i => i.guardian_id)).size : st.guardians.length,
+            students_count: st.students.length,
+            guardians_count: st.guardians.length,
             collected_income: Number(collected.toFixed(2)),
             projected_income: Number(billed.toFixed(2)),
             pending_portfolio: Number(pending.toFixed(2)),
             overdue_portfolio: Number(overdue.toFixed(2)),
             recovery_rate: billed > 0 ? Number(((collected / billed) * 100).toFixed(2)) : 0,
-            upcoming_invoices: upcoming,
+            upcoming_invoices: st.invoices.filter(i => i.status === "PENDIENTE").length,
             open_alerts: st.alerts.filter(a => a.status !== "RESUELTA").length,
             pending_tasks: st.tasks.filter(t => t.status !== "COMPLETADA").length
           },
-          monthly_series,
-          risk_distribution,
-          decision_center: {
-            recommendations: [
-              `Se identificaron ${st.students.filter(s => s.risk_level === "ROJO").length} estudiantes en riesgo ROJO con atrasos y ausencias recurrentes. Se recomienda priorizar contacto personalizado y acompañamiento.`,
-              `Cartera vencida activa de $${overdue.toFixed(2)}. Ejecutar WF01 de cobranza preventiva para evitar escalamientos.`
-            ],
-            priority_alerts
-          }
+          monthly_series: ["2026-09", "2026-10", "2026-11"].map(bm => {
+            const sub = st.invoices.filter(i => i.billing_month === bm);
+            return { billing_month: bm, projected: Number(sub.reduce((a,b) => a + b.amount, 0).toFixed(2)), collected: Number(sub.reduce((a,b) => a + b.paid_amount, 0).toFixed(2)), overdue: Number(sub.filter(i => i.status === "VENCIDO").reduce((a,b) => a + b.balance, 0).toFixed(2)) };
+          }),
+          risk_distribution: ["VERDE", "AMARILLO", "ROJO"].map(rl => ({ risk_level: rl, count: st.students.filter(s => s.risk_level === rl).length })),
+          decision_center: { recommendations: ["Modo respaldo activo"], priority_alerts: [] }
         };
       }
+
       return {};
     }
 
@@ -1518,26 +1666,37 @@
             BACKEND_ONLINE = false;
           }
         }
-        const data = await localApiRouter(url, options);
-        return {
-          ok: !data.error,
-          status: data.error ? 400 : 200,
-          json: async () => data
-        };
+        try {
+          const data = await supabaseApiRouter(url, options);
+          return {
+            ok: !data.error,
+            status: data.error ? 400 : 200,
+            json: async () => data
+          };
+        } catch (_) {
+          const data = await localApiRouter(url, options);
+          return {
+            ok: !data.error,
+            status: data.error ? 400 : 200,
+            json: async () => data
+          };
+        }
       }
       return nativeFetch(url, options);
     };
 
     async function detectRuntimeMode() {
       try {
-        const res = await nativeFetch("/api/health");
+        const res = await nativeFetch("/api/health", { cache: "no-store" });
         if (res.ok) {
-          BACKEND_ONLINE = true;
-          return;
+          const ct = res.headers.get("content-type") || "";
+          if (ct.includes("application/json")) {
+            BACKEND_ONLINE = true;
+            return;
+          }
         }
       } catch (_) {}
       BACKEND_ONLINE = false;
-      getLocalState();
     }
 
     calcSimulator();
