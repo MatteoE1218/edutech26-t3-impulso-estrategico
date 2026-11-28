@@ -751,6 +751,71 @@ def reset_demo():
     seed_database(db_file)
     return jsonify({"status": "reset", "message": "Estado inicial DEMO restaurado correctamente."})
 
+
+@app.route("/api/n8n/admin-alert", methods=["POST", "OPTIONS"])
+def n8n_admin_alert():
+    if request.method == "OPTIONS":
+        return ("", 204)
+    data = request.get_json(force=True, silent=True) or {}
+    workflow_type = (data.get("workflow") or "cobranza").strip().lower()
+    student_id = int(data.get("student_id") or 2)
+
+    conn = get_db()
+    now_s = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    bot_token = os.environ.get("TELEGRAM_BOT_TOKEN", "9291330525:AAGyontbKfRCyQmjJfDiy2hEjyEumUXXEeo")
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "7136508125")
+
+    if workflow_type == "riesgo":
+        st = conn.execute("SELECT * FROM students WHERE id = ?", (student_id,)).fetchone()
+        st_name = st["full_name"] if st else f"Estudiante #{student_id}"
+        r_level = st["risk_level"] if st else "ROJO"
+        r_score = st["risk_score"] if st else 92
+        msg_text = f"Riesgo {r_level} ({r_score}/100): {st_name} | Aviso administrativo desde página EDUFLUJO 360."
+    elif workflow_type == "seguimiento":
+        open_cnt = conn.execute("SELECT COUNT(*) AS c FROM tasks WHERE status = 'ABIERTA'").fetchone()["c"]
+        msg_text = f"Seguimiento EDUFLUJO 360: {open_cnt} tareas abiertas priorizadas (aviso administrativo desde página)."
+    else:
+        stats = conn.execute("""
+            SELECT
+                (SELECT COUNT(*) FROM notifications) AS notif_cnt,
+                (SELECT COUNT(*) FROM tasks WHERE status = 'ABIERTA') AS tasks_cnt
+        """).fetchone()
+        msg_text = f"EDUFLUJO 360 WF01: {stats['notif_cnt']} recordatorios registrados, {stats['tasks_cnt']} tareas abiertas (aviso administrativo desde página)."
+
+    # Intentar enviar directo a Telegram si hay red disponible y registrar auditoría
+    telegram_sent = False
+    telegram_detail = "Registrado en bitácora y cola local"
+    try:
+        import urllib.request
+        url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
+        payload = json.dumps({"chat_id": str(chat_id), "text": msg_text}).encode("utf-8")
+        req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            body_resp = json.loads(resp.read().decode("utf-8"))
+            if body_resp.get("ok"):
+                telegram_sent = True
+                telegram_detail = f"Enviado a Telegram chat_id {chat_id}"
+    except Exception as ex:
+        telegram_detail = f"Sin salida directa a Telegram en red local ({ex}); guardado en historial"
+
+    conn.execute(
+        "INSERT INTO notifications (channel, recipient, subject, message, dedup_key, status, created_at) VALUES ('TELEGRAM_ADMIN', ?, ?, ?, ?, ?, ?)",
+        (str(chat_id), f"Aviso Administrativo ({workflow_type})", msg_text, f"ADMIN-{workflow_type}-{datetime.now().strftime('%H%M%S%f')}",
+         "ENVIADO" if telegram_sent else "REGISTRADO_LOCAL", now_s)
+    )
+    queue_or_send_event(conn, f"ADMIN_{workflow_type.upper()}", {"chat_id": chat_id, "text": msg_text, "telegram_sent": telegram_sent})
+    log_audit(conn, "ADMIN_ALERT_WEB", "notifications", f"{msg_text} | {telegram_detail}")
+    conn.commit()
+    conn.close()
+
+    return jsonify({
+        "ok": True,
+        "chat_id": chat_id,
+        "message": msg_text,
+        "telegram_sent": telegram_sent,
+        "detail": telegram_detail
+    })
+
 if __name__ == "__main__":
     host = os.environ.get("HOST", "127.0.0.1")
     port = int(os.environ.get("APP_PORT", "8123"))
